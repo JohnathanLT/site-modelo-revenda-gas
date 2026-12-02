@@ -34,8 +34,16 @@
   const pickupDirections = document.getElementById("pickup-directions");
   const confirmation = document.getElementById("order-confirmation");
   const confirmationLink = document.getElementById("order-confirm-open");
+  const confirmationNumber = document.getElementById("confirmation-order-number");
+  const historyPanel = document.getElementById("order-history");
+  const historyList = document.getElementById("order-history-list");
+  const historyLink = document.getElementById("show-order-history");
+  const historyBack = document.getElementById("order-history-back");
+  const historyClear = document.getElementById("clear-order-history");
   const orderToast = document.getElementById("order-toast");
   const storageKey = "aijPedidoEndereco";
+  const historyStorageKey = "aijHistoricoPedidos";
+  const orderAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let quantity = 1;
   let selectedPayment = "";
   let paymentState = {};
@@ -48,6 +56,7 @@
   let confirmationTimer = null;
   let toastTimer = null;
   let deliveryAddressRequired = true;
+  let currentOrderId = "";
 
   const active = (key) => paymentConfig[key]?.ativo !== false;
   const gasSettings = paymentConfig.gasDoPovo || {};
@@ -81,6 +90,52 @@
   };
   const currencyNumber = (value) => Number(toDigits(value) || 0) / 100;
   const money = (value) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const localDateTime = (date) => `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getFullYear()).slice(-2)} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const readOrderHistory = () => {
+    try {
+      const entries = JSON.parse(localStorage.getItem(historyStorageKey) || "[]");
+      return Array.isArray(entries) ? entries.filter((entry) => entry && typeof entry.numero === "string").slice(0, 5).map((entry) => ({
+        numero: entry.numero,
+        dataHora: typeof entry.dataHora === "string" ? entry.dataHora : "",
+        produto: typeof entry.produto === "string" ? entry.produto : "",
+        quantidade: Number(entry.quantidade) || 1,
+        pagamento: typeof entry.pagamento === "string" ? entry.pagamento : ""
+      })) : [];
+    } catch (_) { return []; }
+  };
+  const generateOrderId = () => {
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, "0");
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const year = String(now.getFullYear()).slice(-2);
+    const hour = String(now.getHours()).padStart(2, "0");
+    const minute = String(now.getMinutes()).padStart(2, "0");
+    const random = new Uint8Array(3);
+    const cryptoApi = window.crypto || window.msCrypto;
+    if (!cryptoApi?.getRandomValues) throw new Error("Não foi possível gerar um número seguro para o pedido.");
+    let candidate;
+    const previous = new Set(readOrderHistory().map((entry) => entry.numero));
+    do {
+      cryptoApi.getRandomValues(random);
+      const suffix = [...random].map((byte) => orderAlphabet[byte % orderAlphabet.length]).join("");
+      candidate = `PED-${day}${month}${year}-${hour}${minute}-${suffix}`;
+    } while (previous.has(candidate) || candidate === currentOrderId);
+    return candidate;
+  };
+  const saveOrderHistory = (record) => {
+    const safeRecord = { numero: record.numero, dataHora: record.dataHora, produto: record.produto, quantidade: record.quantidade, pagamento: record.pagamento };
+    try { localStorage.setItem(historyStorageKey, JSON.stringify([safeRecord, ...readOrderHistory()].slice(0, 5))); } catch (_) { /* Histórico opcional, sem interromper o pedido. */ }
+  };
+  const renderOrderHistory = () => {
+    historyList.replaceChildren();
+    const entries = readOrderHistory();
+    if (!entries.length) historyList.append(make("li", "order-history-empty", "Nenhum pedido salvo neste aparelho."));
+    entries.forEach((entry) => {
+      const item = make("li", "order-history-item");
+      item.append(make("strong", "", entry.numero), make("span", "", `${entry.dataHora} · ${entry.quantidade}x ${entry.produto} · ${entry.pagamento}`));
+      historyList.append(item);
+    });
+  };
   const savedFields = [nameInput, cepInput, streetInput, numberInput, neighborhoodInput, cityInput, referenceInput];
 
   productSelect.insertAdjacentHTML("beforeend", config.produtos.map((product) => `<option value="${escapeHtml(product.id)}">${escapeHtml(product.nome)}</option>`).join(""));
@@ -162,7 +217,7 @@
       }
     });
     copyRow.append(copyButton, status);
-    box.append(heading, key, beneficiary, copyRow, make("p", "field-note", "Após o pagamento, envie o comprovante nesta conversa do WhatsApp."));
+    box.append(heading, key, beneficiary, copyRow, make("p", "field-note", "Após o pagamento, envie o comprovante nesta conversa do WhatsApp."), make("p", "field-note", "Informe o número do pedido ao enviar o comprovante."));
     container.append(box);
   };
   const renderMethodExtras = (container, method, state) => {
@@ -332,6 +387,7 @@
     lastCepLookup = "";
     form.hidden = false;
     confirmation.hidden = true;
+    historyPanel.hidden = true;
     form.reset();
     clearErrors();
     selectedPayment = "";
@@ -355,17 +411,31 @@
     document.body.classList.remove("modal-open");
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
   };
-  const showOrderToast = () => {
+  const showOrderToast = (orderId) => {
     if (toastTimer) clearTimeout(toastTimer);
-    orderToast.textContent = "Abrindo o WhatsApp…";
+    orderToast.textContent = `Pedido ${orderId} — abrindo o WhatsApp…`;
     orderToast.hidden = false;
-    toastTimer = setTimeout(() => { orderToast.hidden = true; }, 3000);
+    toastTimer = setTimeout(() => { orderToast.hidden = true; }, 5000);
   };
   document.addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-pedido]");
     if (trigger) openModal(trigger);
   });
   document.getElementById("order-close").addEventListener("click", closeModal);
+  historyLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    renderOrderHistory();
+    form.hidden = true;
+    confirmation.hidden = true;
+    historyPanel.hidden = false;
+    historyBack.focus();
+  });
+  historyBack.addEventListener("click", () => { historyPanel.hidden = true; form.hidden = false; historyLink.focus(); });
+  historyClear.addEventListener("click", () => {
+    try { localStorage.removeItem(historyStorageKey); } catch (_) { /* Histórico opcional, sem interromper o pedido. */ }
+    renderOrderHistory();
+    historyClear.focus();
+  });
   modal.addEventListener("click", (event) => { if (event.target === modal) closeModal(); });
   document.addEventListener("keydown", (event) => {
     if (modal.hidden) return;
@@ -523,6 +593,7 @@
       const lines = [
         "🛒 *NOVO PEDIDO – SITE*",
         "🔥 *GÁS DO POVO*",
+        `🧾 *Pedido:* ${currentOrderId}`,
         `*Produto:* 1x ${product.nome} (recarga pelo benefício)`,
         `*Nome:* ${nameInput.value.trim()}`,
         `*CPF:* ${gasState.cpf}`,
@@ -537,6 +608,7 @@
     }
     return [
       "🛒 *NOVO PEDIDO – SITE*",
+      `🧾 *Pedido:* ${currentOrderId}`,
       `*Produto:* ${quantity}x ${product.nome}`,
       `*Nome:* ${nameInput.value.trim()}`,
       `*Endereço:* ${addressLine()}`,
@@ -561,18 +633,33 @@
     if (confirmationTimer) clearTimeout(confirmationTimer);
     finishGasWhatsApp(true);
   });
+  document.getElementById("copy-order-number").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(confirmationNumber.value);
+      document.getElementById("copy-order-number").textContent = "Copiado ✓";
+    } catch (_) {
+      confirmationNumber.focus();
+      confirmationNumber.select();
+      confirmationNumber.setSelectionRange(0, confirmationNumber.value.length);
+      document.getElementById("copy-order-number").textContent = "Selecione e copie";
+    }
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!validate()) return;
     const product = config.produtos.find((item) => item.id === productSelect.value);
     const dataLayerPayment = selectedPayment === "gasDoPovo" ? "Gás do Povo" : normalPaymentLine();
+    try { currentOrderId = generateOrderId(); } catch (_) { orderToast.textContent = "Não foi possível gerar o número do pedido. Tente novamente."; orderToast.hidden = false; setTimeout(() => { orderToast.hidden = true; }, 5000); return; }
+    const orderDate = new Date();
+    saveOrderHistory({ numero: currentOrderId, dataHora: localDateTime(orderDate), produto: product.nome, quantidade: selectedPayment === "gasDoPovo" ? 1 : quantity, pagamento: dataLayerPayment });
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: "pedido_whatsapp", produto: product.nome, pagamento: dataLayerPayment });
+    window.dataLayer.push({ event: "pedido_whatsapp", pedido: currentOrderId, produto: product.nome, pagamento: dataLayerPayment });
     if (selectedPayment !== "gasDoPovo" || gasState.receiving === "entrega") saveAddress();
     pendingWhatsAppUrl = window.waLink(buildMessage());
     if (selectedPayment === "gasDoPovo") {
       form.hidden = true;
       confirmation.hidden = false;
+      confirmationNumber.value = currentOrderId;
       confirmationLink.href = pendingWhatsAppUrl;
       confirmationLink.focus();
       try {
@@ -583,7 +670,7 @@
       confirmationTimer = setTimeout(finishGasWhatsApp, 2000);
       return;
     }
-    showOrderToast();
+    showOrderToast(currentOrderId);
     window.open(pendingWhatsAppUrl, "_blank", "noopener,noreferrer");
     closeModal();
   });

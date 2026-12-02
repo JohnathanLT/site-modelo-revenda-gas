@@ -47,7 +47,7 @@ pedido: {
 
 Troque `empresa.whatsapp` em `assets/js/config.js` para alterar o número de destino (somente dígitos, com código do país e DDD). Ative ou oculte cada pagamento com `ativo`. Para personalizar o Pix, ajuste `tipo`, `chave` (somente números), `chaveExibicao` e `favorecido` em `pedido.pagamento.pix`. Ajuste `pedido.pagamento.gasDoPovo.taxaEntrega` para o valor da entrega e `produtoId` para o produto elegível. Esses dados vêm do config, não do HTML.
 
-O modal oferece Cartão (crédito ou débito), Dinheiro (com escolha sobre troco), Pix e Gás do Povo. No Pix, o cliente copia a chave e envia o comprovante na conversa. No Gás do Povo, o P13 é pré-selecionado, o CPF é validado e pode-se escolher entrega ou retirada. O CPF só entra na mensagem do WhatsApp; não é guardado no `localStorage` nem enviado ao `dataLayer`. A localização nunca é persistida. `pedirLocalizacao` controla o botão de localização, e `usarViaCep` liga ou desliga a consulta do CEP. “Usar outro endereço” apaga nome e endereço salvos.
+O modal oferece Cartão (crédito ou débito), Dinheiro (com escolha sobre troco), Pix e Gás do Povo. No Pix, o cliente copia a chave e envia o comprovante na conversa. No Gás do Povo, o P13 é pré-selecionado, o CPF é validado e pode-se escolher entrega ou retirada. Cada envio recebe um número `PED-DDMMAA-HHMM-XXX`, usando a hora local do aparelho e caracteres aleatórios sem ambiguidades. A confirmação do Gás do Povo permite copiar o número; nos demais pagamentos ele aparece por cinco segundos no aviso de abertura do WhatsApp. O histórico opcional guarda os cinco pedidos recentes neste aparelho, somente com número, data/hora, produto, quantidade e forma de pagamento. CPF, endereço completo e localização não entram nesse histórico. O CPF só entra na mensagem do WhatsApp; não é guardado no `localStorage` nem enviado ao `dataLayer`. A localização nunca é persistida. `pedirLocalizacao` controla o botão de localização, e `usarViaCep` liga ou desliga a consulta do CEP. “Usar outro endereço” apaga nome e endereço salvos.
 
 O endereço pede rua, bairro e cidade. “Número (opcional)” e “Quadra, Lote e Complemento” são campos alternativos: basta preencher um deles; se ambos ficarem vazios, o formulário avisa junto ao segundo campo. O `localStorage` salva os campos com os nomes `numero` e `quadraLoteComplemento`, além do restante do endereço, e continua lendo o antigo campo `complemento` para compatibilidade.
 
@@ -55,6 +55,7 @@ Exemplo de mensagem enviada para cartão:
 
 ```text
 🛒 *NOVO PEDIDO – SITE*
+🧾 *Pedido:* PED-021226-1432-K7M
 *Produto:* 1x Gás P13
 *Nome:* Maria Souza
 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
@@ -77,6 +78,7 @@ Gás do Povo com entrega:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
+🧾 *Pedido:* PED-021226-1432-K7M
 *Produto:* 1x Gás P13 (recarga pelo benefício)
 *Nome:* Maria Souza
 *CPF:* 000.000.000-00
@@ -92,6 +94,7 @@ Gás do Povo com retirada:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
+🧾 *Pedido:* PED-021226-1432-K7M
 *Produto:* 1x Gás P13 (recarga pelo benefício)
 *Nome:* Maria Souza
 *CPF:* 000.000.000-00
