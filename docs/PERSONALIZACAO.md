@@ -32,7 +32,7 @@ pedido: {
 }
 ```
 
-Troque `empresa.whatsapp` para o número comercial desejado, sempre com código do país e DDD, sem `+`, espaços ou pontuação. `produtoPadrao` escolhe o produto inicial dos botões que não vieram de um card; cada card informa seu próprio produto.
+Troque `empresa.whatsapp` para o número comercial desejado, sempre com código do país e DDD, sem `+`, espaços ou pontuação. `produtoPadrao` escolhe o produto inicial dos botões que não vieram de um card; cada card informa seu próprio produto. O endereço modelo da revenda AIJ Sistem é **Rua Samir Helou - Setor Alto do Vale, Goiânia - GO, 74594-099**; use `empresa.bairro`, `empresa.endereco` e `empresa.postalCode` para atualizar todos os pontos visíveis e o JSON-LD.
 
 Os links são centralizados na função `waLink()` em `assets/js/main.js` e usam o formato `https://api.whatsapp.com/send?phone={numero}&text={encodeURIComponent(mensagem)}`. A mensagem deve ser codificada uma única vez. O link estático “Só quero tirar uma dúvida” em `index.html` usa a mesma rota como fallback quando o JavaScript não carregar.
 
@@ -40,7 +40,7 @@ Os meios de pagamento aparecem quando seu objeto tem `ativo: true`; defina `ativ
 
 As formas são Cartão (com Crédito/Débito), Dinheiro (com Sim/Não para troco), Pix e Gás do Povo. A taxa do Gás do Povo pode ser paga por Pix, Dinheiro ou Cartão e reutiliza as mesmas regras auxiliares. A chave Pix exibida e copiada vem do config e não fica escrita no HTML. `pedirLocalizacao` controla o botão de localização; `usarViaCep` liga ou desliga a busca do CEP. Quando ViaCEP falhar, o endereço pode ser preenchido manualmente.
 
-O endereço usa os campos **Número (opcional)** e **Quadra, Lote e Complemento**; é necessário preencher ao menos um dos dois. Se ambos ficarem vazios, a validação mostra “Informe o número ou a quadra e o lote.” abaixo do campo Quadra, Lote e Complemento. O `localStorage` salva os valores nas chaves `numero` e `quadraLoteComplemento` (e aceita o antigo nome `complemento` ao restaurar endereços já salvos). O navegador também pode lembrar nome e restante do endereço, dentro de tratamento de erro. “Usar outro endereço” remove os dados salvos. A localização e o CPF do Gás do Povo nunca são armazenados; o CPF só é incluído na mensagem do WhatsApp e não é enviado ao `dataLayer`. Campos obrigatórios, incluindo o dígito verificador do CPF, são validados antes de abrir o WhatsApp. No Gás do Povo, o código do benefício não é pedido no formulário: a revenda solicita o código na maquininha e a tela de confirmação orienta o cliente a aguardá-lo por SMS ou WhatsApp. Essa tela aparece somente nesse pagamento; Cartão, Dinheiro e Pix abrem o WhatsApp diretamente e mostram por cinco segundos o número do pedido no aviso de abertura.
+O endereço usa os campos **Número (opcional)** e **Quadra, Lote e Complemento**; é necessário preencher ao menos um dos dois. Se ambos ficarem vazios, a validação mostra “Informe o número ou a quadra e o lote.” abaixo do campo Quadra, Lote e Complemento. O `localStorage` salva os valores nas chaves `numero` e `quadraLoteComplemento` (e aceita o antigo nome `complemento` ao restaurar endereços já salvos). O navegador também pode lembrar nome e restante do endereço, dentro de tratamento de erro. “Usar outro endereço” remove os dados salvos. A localização e o CPF do Gás do Povo nunca são armazenados; o CPF só é incluído na mensagem do WhatsApp e não é enviado ao `dataLayer`. Campos obrigatórios, incluindo o dígito verificador do CPF, são validados antes de abrir o WhatsApp. No Gás do Povo, o código do benefício não é pedido no formulário: a revenda solicita o código na maquininha e a tela de confirmação orienta o cliente a aguardá-lo por SMS ou WhatsApp. Essa tela aparece somente nesse pagamento; o WhatsApp abre sincronamente no clique de envio, e o link real “Abrir WhatsApp novamente” fica disponível caso o navegador bloqueie a nova aba. Cartão, Dinheiro e Pix abrem o WhatsApp diretamente e mostram por cinco segundos o número do pedido no aviso de abertura.
 
 Cada pedido recebe no envio um código no formato **PED-DDMMAA-HHMM-XXX**, com data/hora local do aparelho e três caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, gerados com `crypto.getRandomValues`. Exemplo: `PED-021226-1432-K7M`. O código aparece em todas as mensagens, abaixo do título (e abaixo de “🔥 GÁS DO POVO” nessa modalidade), na confirmação do Gás do Povo ou no aviso dos demais pagamentos. O link “Meus últimos pedidos” mostra os cinco pedidos recentes do aparelho; o histórico contém apenas número, data/hora, produto, quantidade e pagamento. Não armazene CPF, endereço completo ou localização nesse histórico.
 
@@ -49,13 +49,13 @@ Mensagem de exemplo para cartão:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🧾 *Pedido:* PED-021226-1432-K7M
-*Produto:* 1x Gás P13
-*Nome:* Maria Souza
-*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
-*Referência:* portão azul
+📦 *Produto:* 1x Gás P13
+👤 *Nome:* Maria Souza
+🏠 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
+📌 *Referência:* portão azul
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
 💳 *Pagamento:* Cartão de crédito (levar maquininha)
-*Obs.:* entregar após 14h
+📝 *Obs.:* entregar após 14h
 ```
 
 Linhas de pagamento:
@@ -74,11 +74,11 @@ Gás do Povo com entrega:
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
 🧾 *Pedido:* PED-021226-1432-K7M
-*Produto:* 1x Gás P13 (recarga pelo benefício)
-*Nome:* Maria Souza
-*CPF:* 000.000.000-00
-*Recebimento:* Entrega
-*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
+📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+👤 *Nome:* Maria Souza
+🆔 *CPF:* 000.000.000-00
+🚚 *Recebimento:* Entrega
+🏠 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
 🚚 *Taxa de entrega:* R$ 20,00 – ⚡ Pix
 ⏳ Aguardando envio do código do benefício para o cliente.
@@ -90,9 +90,9 @@ Gás do Povo com retirada:
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
 🧾 *Pedido:* PED-021226-1432-K7M
-*Produto:* 1x Gás P13 (recarga pelo benefício)
-*Nome:* Maria Souza
-*CPF:* 000.000.000-00
-*Recebimento:* Retirar na revenda (cliente levará o botijão vazio)
+📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+👤 *Nome:* Maria Souza
+🆔 *CPF:* 000.000.000-00
+🏪 *Recebimento:* Retirar na revenda – cliente levará o botijão vazio
 ⏳ Aguardando envio do código do benefício para o cliente.
 ```

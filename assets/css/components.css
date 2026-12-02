@@ -26,7 +26,7 @@
 .order-modal-header h2 { margin: 0 0 .35rem; font-size: clamp(1.45rem, 4vw, 2rem); }
 .order-modal-header p:last-child { margin: 0; color: var(--text-muted); font-size: .95rem; }
 .order-close { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border: 0; border-radius: 50%; color: var(--aij-navy); background: var(--bg-soft-2); font-size: 1.8rem; line-height: 1; cursor: pointer; }
-.order-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.order-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; padding-bottom: calc(5.5rem + 16px); }
 .order-field { display: grid; min-width: 0; gap: .35rem; align-content: start; margin: 0; padding: 0; border: 0; font-size: .9rem; font-weight: 700; }
 .order-field > span, .payment-field legend { color: var(--aij-navy); font-size: .9rem; font-weight: 750; }
 .order-field-wide { grid-column: 1 / -1; }
@@ -98,7 +98,7 @@
   .order-modal { align-items: end; padding: 0; }
   .order-dialog { display: flex; width: 100%; height: 92vh; height: 92dvh; max-height: 92vh; max-height: 92dvh; flex-direction: column; padding: 1.1rem 1rem max(1rem, env(safe-area-inset-bottom)); border: 0; border-radius: 22px 22px 0 0; animation: order-rise .24s ease-out; }
   #order-form { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-  .order-fields { grid-template-columns: 1fr; gap: .8rem; }
+  .order-fields { grid-template-columns: 1fr; gap: .8rem; padding-bottom: calc(9rem + 16px); }
   .order-field-wide { grid-column: auto; }
   .order-form-footer { flex-direction: column; align-items: stretch; }
   .order-footer-links { grid-template-columns: 1fr 1fr; align-items: center; text-align: center; }

@@ -2,7 +2,7 @@
   "use strict";
   const config = window.SITE_CONFIG;
   if (!config) return;
-  const EMOJI_PAGAMENTO = Object.freeze({ cartao: "💳", dinheiro: "💵", pix: "⚡", gasDoPovo: "🔥" });
+  const EMOJI = window.EMOJI;
 
   const settings = config.pedido || {};
   const paymentConfig = settings.pagamento || {};
@@ -53,8 +53,6 @@
   let lastCepLookup = "";
   let returnFocus = null;
   let pendingWhatsAppUrl = "";
-  let pendingWhatsAppWindow = null;
-  let confirmationTimer = null;
   let toastTimer = null;
   let deliveryAddressRequired = true;
   let currentOrderId = "";
@@ -264,10 +262,10 @@
     if (method === "pix") renderPixBox(container);
   };
   const paymentChoices = [
-    { key: "cartao", label: `${EMOJI_PAGAMENTO.cartao} Cartão (crédito ou débito)` },
-    { key: "dinheiro", label: `${EMOJI_PAGAMENTO.dinheiro} Dinheiro` },
-    { key: "pix", label: `${EMOJI_PAGAMENTO.pix} Pix` },
-    { key: "gasDoPovo", label: `${EMOJI_PAGAMENTO.gasDoPovo} Gás do Povo` }
+    { key: "cartao", label: `${EMOJI.cartao} Cartão (crédito ou débito)` },
+    { key: "dinheiro", label: `${EMOJI.dinheiro} Dinheiro` },
+    { key: "pix", label: `${EMOJI.pix} Pix` },
+    { key: "gasDoPovo", label: `${EMOJI.gasDoPovo} Gás do Povo` }
   ];
   const renderPaymentChoices = () => {
     paymentOptions.replaceChildren();
@@ -320,7 +318,7 @@
     cpfInput.value = gasState.cpf || "";
     cpfInput.addEventListener("input", () => { gasState.cpf = formatCPF(cpfInput.value); cpfInput.value = gasState.cpf; cpfLabel.classList.remove("is-invalid"); });
     cpfLabel.append(cpfInput);
-    gasDetails.append(cpfLabel, make("p", "payment-assist", "Como você quer receber?"));
+    gasDetails.append(cpfLabel, make("p", "payment-assist receiving-required", "Como você quer receber? *"));
     const receiving = make("div", "choice-pills gas-receiving");
     const receivingChoices = [{ value: "entrega", label: `Entrega (+ ${money(gasSettings.taxaEntrega || 0)})` }];
     if (gasSettings.permiteRetirada !== false) receivingChoices.push({ value: "retirada", label: "Retirar na revenda" });
@@ -344,9 +342,9 @@
       gasDetails.append(make("p", "payment-assist", "Como vai pagar a taxa de entrega?"));
       const feeChoices = make("div", "choice-pills fee-payment-choices");
       const feeMethods = [
-        ...(active("pix") ? [{ value: "pix", label: "Pix" }] : []),
-        ...(active("dinheiro") ? [{ value: "dinheiro", label: "Dinheiro" }] : []),
-        ...(active("cartao") ? [{ value: "cartao", label: "Cartão" }] : [])
+        ...(active("pix") ? [{ value: "pix", label: `${EMOJI.pix} Pix` }] : []),
+        ...(active("dinheiro") ? [{ value: "dinheiro", label: `${EMOJI.dinheiro} Dinheiro` }] : []),
+        ...(active("cartao") ? [{ value: "cartao", label: `${EMOJI.cartao} Cartão` }] : [])
       ];
       makePills(feeChoices, feeMethods, gasState.feeMethod, (value) => {
         gasState.feeMethod = value;
@@ -368,7 +366,7 @@
     paymentDetails.hidden = !selectedPayment || selectedPayment === "gasDoPovo";
     gasDetails.hidden = selectedPayment !== "gasDoPovo";
     pickupInfo.hidden = true;
-    if (selectedPayment === "gasDoPovo") { renderGasDetails(); return; }
+    if (selectedPayment === "gasDoPovo") { setAddressRequired(gasState.receiving === "entrega"); renderGasDetails(); return; }
     if (selectedPayment) {
       renderMethodExtras(paymentDetails, selectedPayment, paymentState);
       setAddressRequired(true);
@@ -377,9 +375,6 @@
 
   const openModal = (trigger) => {
     returnFocus = trigger;
-    if (confirmationTimer) clearTimeout(confirmationTimer);
-    if (pendingWhatsAppWindow && !pendingWhatsAppWindow.closed && pendingWhatsAppWindow.location.href === "about:blank") pendingWhatsAppWindow.close();
-    pendingWhatsAppWindow = null;
     pendingWhatsAppUrl = "";
     if (toastTimer) clearTimeout(toastTimer);
     orderToast.hidden = true;
@@ -406,8 +401,6 @@
     window.requestAnimationFrame(() => productSelect.focus());
   };
   const closeModal = () => {
-    if (confirmationTimer) clearTimeout(confirmationTimer);
-    if (pendingWhatsAppWindow && !pendingWhatsAppWindow.closed && pendingWhatsAppWindow.location.href === "about:blank") pendingWhatsAppWindow.close();
     modal.hidden = true;
     document.body.classList.remove("modal-open");
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
@@ -526,6 +519,7 @@
     clearErrors();
     let firstInvalid = null;
     form.querySelectorAll("[required]").forEach((field) => {
+      if (field.disabled || field.closest("[hidden]")) return;
       if (field.dataset.cpf) return;
       if (field.value.trim()) return;
       field.setAttribute("aria-invalid", "true");
@@ -567,7 +561,13 @@
         }
       }
     }
-    if (firstInvalid) { firstInvalid.focus(); firstInvalid.scrollIntoView({ block: "center", behavior: "smooth" }); return false; }
+    if (firstInvalid) {
+      const errorMessage = firstInvalid.closest(".order-field, .payment-field")?.querySelector(".field-error")?.textContent || firstInvalid.parentElement?.querySelector(".field-error")?.textContent || "Confira os campos destacados.";
+      console.warn("[Pedido] Envio bloqueado pela validação:", errorMessage, firstInvalid);
+      firstInvalid.focus({ preventScroll: true });
+      firstInvalid.scrollIntoView({ block: "center", behavior: "smooth" });
+      return false;
+    }
     return true;
   };
   const addressLine = () => {
@@ -586,54 +586,39 @@
     let label = feeMethod === "pix" ? "Pix" : "Cartão";
     if (feeMethod === "cartao" && gasState.feeState.card) label = `Cartão de ${gasState.feeState.card.toLowerCase()} (levar maquininha)`;
     if (feeMethod === "dinheiro") label = gasState.feeState.needsChange ? `Dinheiro – troco para ${gasState.feeState.change}` : "Dinheiro – não precisa de troco";
-    return `🚚 *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – ${EMOJI_PAGAMENTO[feeMethod] || ""} ${label}`;
+    return `${EMOJI.taxa} *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – ${EMOJI[feeMethod] || ""} ${label}`;
   };
   const buildMessage = () => {
     const product = config.produtos.find((item) => item.id === productSelect.value);
     if (selectedPayment === "gasDoPovo") {
       const lines = [
-        "🛒 *NOVO PEDIDO – SITE*",
-        "🔥 *GÁS DO POVO*",
-        `🧾 *Pedido:* ${currentOrderId}`,
-        `*Produto:* 1x ${product.nome} (recarga pelo benefício)`,
-        `*Nome:* ${nameInput.value.trim()}`,
-        `*CPF:* ${gasState.cpf}`,
-        gasState.receiving === "entrega" ? "*Recebimento:* Entrega" : "*Recebimento:* Retirar na revenda (cliente levará o botijão vazio)",
-        gasState.receiving === "entrega" ? `*Endereço:* ${addressLine()}` : "",
-        gasState.receiving === "entrega" && locationUrl ? `📍 *Localização:* ${locationUrl}` : "",
+        `${EMOJI.pedido} *NOVO PEDIDO – SITE*`,
+        `${EMOJI.gasDoPovo} *GÁS DO POVO*`,
+        `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`,
+        `${EMOJI.produto} *Produto:* 1x ${product.nome} (recarga pelo benefício)`,
+        `${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`,
+        `${EMOJI.cpf} *CPF:* ${gasState.cpf}`,
+        gasState.receiving === "entrega" ? `${EMOJI.entrega} *Recebimento:* Entrega` : `${EMOJI.retirada} *Recebimento:* Retirar na revenda – cliente levará o botijão vazio`,
+        gasState.receiving === "entrega" ? `${EMOJI.endereco} *Endereço:* ${addressLine()}` : "",
+        gasState.receiving === "entrega" && locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : "",
         gasState.receiving === "entrega" ? gasFeeLine() : "",
-        gasState.receiving === "entrega" && notesInput.value.trim() ? `*Obs.:* ${notesInput.value.trim()}` : "",
-        "⏳ Aguardando envio do código do benefício para o cliente."
+        gasState.receiving === "entrega" && notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : "",
+        `${EMOJI.aguardando} Aguardando envio do código do benefício para o cliente.`
       ].filter(Boolean);
       return lines.join("\n");
     }
     return [
-      "🛒 *NOVO PEDIDO – SITE*",
-      `🧾 *Pedido:* ${currentOrderId}`,
-      `*Produto:* ${quantity}x ${product.nome}`,
-      `*Nome:* ${nameInput.value.trim()}`,
-      `*Endereço:* ${addressLine()}`,
-      referenceInput.value.trim() ? `*Referência:* ${referenceInput.value.trim()}` : "",
-      locationUrl ? `📍 *Localização:* ${locationUrl}` : "",
-      `${EMOJI_PAGAMENTO[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`,
-      notesInput.value.trim() ? `*Obs.:* ${notesInput.value.trim()}` : ""
+      `${EMOJI.pedido} *NOVO PEDIDO – SITE*`,
+      `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`,
+      `${EMOJI.produto} *Produto:* ${quantity}x ${product.nome}`,
+      `${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`,
+      `${EMOJI.endereco} *Endereço:* ${addressLine()}`,
+      referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "",
+      locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : "",
+      `${EMOJI[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`,
+      notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""
     ].filter(Boolean).join("\n");
   };
-  const finishGasWhatsApp = (fromUser = false) => {
-    if (pendingWhatsAppWindow && !pendingWhatsAppWindow.closed) {
-      pendingWhatsAppWindow.location.href = pendingWhatsAppUrl;
-    } else if (fromUser) {
-      window.open(pendingWhatsAppUrl, "_blank", "noopener,noreferrer");
-    } else {
-      return;
-    }
-    closeModal();
-  };
-  confirmationLink.addEventListener("click", (event) => {
-    event.preventDefault();
-    if (confirmationTimer) clearTimeout(confirmationTimer);
-    finishGasWhatsApp(true);
-  });
   document.getElementById("copy-order-number").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(confirmationNumber.value);
@@ -658,17 +643,13 @@
     if (selectedPayment !== "gasDoPovo" || gasState.receiving === "entrega") saveAddress();
     pendingWhatsAppUrl = window.waLink(buildMessage());
     if (selectedPayment === "gasDoPovo") {
+      confirmationLink.href = pendingWhatsAppUrl;
+      try { window.open(pendingWhatsAppUrl, "_blank", "noopener,noreferrer"); }
+      catch (error) { console.warn("[Pedido] Não foi possível abrir o WhatsApp automaticamente:", error); }
       form.hidden = true;
       confirmation.hidden = false;
       confirmationNumber.value = currentOrderId;
-      confirmationLink.href = pendingWhatsAppUrl;
       confirmationLink.focus();
-      try {
-        pendingWhatsAppWindow = window.open("about:blank", "_blank");
-        if (pendingWhatsAppWindow) pendingWhatsAppWindow.opener = null;
-        window.focus();
-      } catch (_) { pendingWhatsAppWindow = null; }
-      confirmationTimer = setTimeout(finishGasWhatsApp, 2000);
       return;
     }
     showOrderToast(currentOrderId);

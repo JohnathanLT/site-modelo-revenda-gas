@@ -2,6 +2,8 @@
   "use strict";
   const config = window.SITE_CONFIG;
   if (!config) return;
+  const EMOJI = Object.freeze({ pedido: "🛒", pedidoNumero: "🧾", produto: "📦", nome: "👤", endereco: "🏠", referencia: "📌", localizacao: "📍", cartao: "💳", dinheiro: "💵", pix: "⚡", gasDoPovo: "🔥", cpf: "🆔", entrega: "🚚", retirada: "🏪", observacoes: "📝", aguardando: "⏳" });
+  window.EMOJI = EMOJI;
 
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   const waLink = (message) => `https://api.whatsapp.com/send?phone=${config.empresa.whatsapp.replace(/\D/g, "")}&text=${encodeURIComponent(message || config.empresa.mensagemPadrao)}`;
@@ -62,7 +64,7 @@
   const week = [["segunda", "Monday"], ["terça", "Tuesday"], ["quarta", "Wednesday"], ["quinta", "Thursday"], ["sexta", "Friday"], ["sábado", "Saturday"], ["domingo", "Sunday"]];
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Store", name: config.empresa.nomeCompleto, telephone: config.empresa.telefoneE164,
-    address: { "@type": "PostalAddress", streetAddress: config.empresa.endereco, addressLocality: config.empresa.cidade, addressRegion: "GO", addressCountry: "BR" },
+    address: { "@type": "PostalAddress", streetAddress: config.empresa.endereco.split(",")[0], addressLocality: config.empresa.cidade, addressRegion: "GO", postalCode: config.empresa.postalCode, addressCountry: "BR" },
     geo: { "@type": "GeoCoordinates", latitude: config.empresa.geo.lat, longitude: config.empresa.geo.lng }, hasMap: config.empresa.mapaPlaceUrl, url,
     openingHoursSpecification: config.empresa.horarios.map(({ dias, horas: timeRange }) => {
       const [opens, closes] = timeRange.split(/\s+às\s+/i);
