@@ -49,6 +49,7 @@
   const url = config.empresa.siteUrl.replace(/\/?$/, "/");
   document.title = `${config.empresa.nome} | Entrega de Gás e Água Mineral em ${config.empresa.cidade}`;
   document.querySelector('link[rel="canonical"]').href = url;
+  document.querySelector('meta[property="og:url"]').content = url;
   const description = `${config.empresa.nome}: entrega rápida de gás e água mineral em ${config.empresa.cidade}. Peça pelo WhatsApp.`;
   document.querySelector('meta[name="description"]').content = description;
   document.querySelector('meta[property="og:title"]').content = document.title;

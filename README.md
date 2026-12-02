@@ -6,6 +6,10 @@ Template de landing page para revendas de gás e água – AIJ Sistem. A página
 
 As capturas desktop e mobile serão armazenadas em `docs/screenshots/` após visualizar a página no navegador.
 
+## Demonstração
+
+https://johnathanlt.github.io/site-modelo-revenda-gas/
+
 ## Tecnologias
 
 HTML5, CSS3 e JavaScript puro. Sem framework, etapa de compilação ou dependências de runtime. O template funciona ao abrir `index.html` e em hospedagem estática.

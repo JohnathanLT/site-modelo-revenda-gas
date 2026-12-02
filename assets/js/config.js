@@ -18,7 +18,7 @@ window.SITE_CONFIG = {
     mapaPlaceUrl: "https://www.google.com/maps/place/AIJ+SISTEM/@-16.6161519,-49.3136612,17z/data=!3m1!4b1!4m6!3m5!1s0x935e8b324e7d9b77:0x1fd25c0d77bcb3f!8m2!3d-16.6161519!4d-49.3110809!16s%2Fg%2F11c6c9gnp7",
     mapaEmbed: "https://www.google.com/maps?q=-16.6161519,-49.3110809&z=17&hl=pt-BR&output=embed",
     mapaRota: "https://www.google.com/maps/dir/?api=1&destination=-16.6161519,-49.3110809",
-    siteUrl: "https://www.seu-dominio.com.br/"
+    siteUrl: "https://johnathanlt.github.io/site-modelo-revenda-gas/"
   },
   produtos: [
     { id: "p5", nome: "Gás P5", tag: "5 kg", img: "assets/img/produtos/p5.png", webp: "assets/img/produtos/p5.webp", destaque: false, desc: "Botijão compacto de 5kg, ideal para empilhadeiras, motorhomes e uso recreativo." },
