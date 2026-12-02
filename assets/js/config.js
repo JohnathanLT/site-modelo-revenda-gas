@@ -30,6 +30,7 @@ window.SITE_CONFIG = {
   ],
   pedido: {
     produtoPadrao: "p13",
+    maxPorItem: 10,
     pedirLocalizacao: true,
     usarViaCep: true,
     pagamento: {

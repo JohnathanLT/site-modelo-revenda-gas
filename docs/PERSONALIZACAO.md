@@ -14,13 +14,14 @@
 
 ## Formulário de pedido pelo WhatsApp
 
-Todos os botões de WhatsApp abrem o modal de pedido: header, gaveta mobile, hero, cards, seção Sobre, Contato e botão flutuante. O card pré-seleciona seu produto; os demais começam com o produto padrão. O link discreto “Só quero tirar uma dúvida” dentro do modal é o único atalho que abre uma conversa direta.
+Os botões de pedido abrem o modal: header, gaveta mobile, hero, cards, seção Sobre, Contato e botão flutuante. O mini carrinho mostra todos os produtos configurados. Abrir por card soma uma unidade daquele produto sem limpar os itens já escolhidos; os demais botões adicionam `produtoPadrao` apenas se o carrinho estiver vazio. Fechar o modal conserva os itens enquanto a página permanecer aberta. O link “Só quero tirar uma dúvida” abre uma conversa direta.
 
 Personalize no `assets/js/config.js`:
 
 ```js
 pedido: {
   produtoPadrao: "p13",
+  maxPorItem: 10,
   pedirLocalizacao: true,
   usarViaCep: true,
   pagamento: {
@@ -40,7 +41,28 @@ Os meios de pagamento aparecem quando seu objeto tem `ativo: true`; defina `ativ
 
 O convite flutuante surge depois que a seção de produtos entra na tela, desaparece ao abrir o modal e quando Contato ou o rodapé estão visíveis; fechar no X o oculta pelo restante da sessão. Configure `ctaFlutuante.ativo`, `titulo`, `texto` (use `{{cidade}}`) e `botao` em `assets/js/config.js`.
 
-As formas são Cartão (com Crédito/Débito), Dinheiro (com Sim/Não para troco), Pix e Gás do Povo. A taxa do Gás do Povo pode ser paga por Pix, Dinheiro ou Cartão e reutiliza as mesmas regras auxiliares. A chave Pix exibida e copiada vem do config e não fica escrita no HTML. `pedirLocalizacao` controla o botão de localização; `usarViaCep` liga ou desliga a busca do CEP. Quando ViaCEP falhar, o endereço pode ser preenchido manualmente.
+O mini carrinho lista os produtos pela ordem de `produtos`, com quantidade de 0 a `pedido.maxPorItem` (10 por padrão). O envio exige pelo menos uma unidade. Selos no header, botão flutuante e cards mostram o total ou a quantidade correspondente. As mensagens agrupam os itens em uma lista na ordem do catálogo. No Gás do Povo, o produto em `pedido.pagamento.gasDoPovo.produtoId` (por padrão P13) tem uma unidade pelo benefício; qualquer unidade adicional ou produto diferente exige a forma de pagamento dos demais itens. Na entrega, a taxa pode ser paga junto com esses itens ou à parte. A taxa à parte aceita Pix, Dinheiro ou Cartão e reutiliza as regras de escolha de troco e bandeira.
+
+As formas comuns são Cartão (com Crédito/Débito), Dinheiro (com Sim/Não para troco), Pix e Gás do Povo. A chave Pix exibida e copiada vem do config e não fica escrita no HTML. `pedirLocalizacao` controla o botão de localização; `usarViaCep` liga ou desliga a busca do CEP. Quando ViaCEP falhar, o endereço pode ser preenchido manualmente. O `dataLayer` recebe `{event: "pedido_whatsapp", pedido, itens: [{id, qtd}], total_itens, pagamento}`. O histórico guarda somente número, data/hora, lista de itens e pagamento, sem CPF, endereço ou localização.
+
+Exemplo de mensagem com vários produtos:
+
+```text
+🛒 *NOVO PEDIDO – SITE*
+🧾 *Pedido:* PED-021226-1432-K7M
+
+📦 *Itens:*
+• 1x Gás P13
+• 1x Gás P20
+• 1x Água Mineral
+
+👤 *Nome:* Maria Souza
+🏠 *Endereço:* Rua RB 02-A, nº 113, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
+
+⚡ *Pagamento:* Pix (CNPJ 21.797.876/0001-80) – cliente enviará o comprovante
+
+_Pedido enviado pelo site da Gás Modelo_
+```
 
 O endereço usa os campos **Número (opcional)** e **Quadra, Lote e Complemento**; é necessário preencher ao menos um dos dois. Se ambos ficarem vazios, a validação mostra “Informe o número ou a quadra e o lote.” abaixo do campo Quadra, Lote e Complemento. O `localStorage` salva os valores nas chaves `numero` e `quadraLoteComplemento` (e aceita o antigo nome `complemento` ao restaurar endereços já salvos). O navegador também pode lembrar nome e restante do endereço, dentro de tratamento de erro. “Usar outro endereço” remove os dados salvos. A localização e o CPF do Gás do Povo nunca são armazenados; o CPF só é incluído na mensagem do WhatsApp e não é enviado ao `dataLayer`. Campos obrigatórios, incluindo o dígito verificador do CPF, são validados antes de abrir o WhatsApp. No Gás do Povo, o código do benefício não é pedido no formulário: a revenda solicita o código na maquininha e a tela de confirmação orienta o cliente a aguardá-lo por SMS ou WhatsApp. Essa tela aparece somente nesse pagamento; o WhatsApp abre sincronamente no clique de envio, e o link real “Abrir WhatsApp novamente” fica disponível caso o navegador bloqueie a nova aba. Cartão, Dinheiro e Pix abrem o WhatsApp diretamente e mostram por cinco segundos o número do pedido no aviso de abertura.
 
@@ -52,7 +74,8 @@ Mensagem de exemplo para cartão:
 🛒 *NOVO PEDIDO – SITE*
 🧾 *Pedido:* PED-021226-1432-K7M
 
-📦 *Produto:* 1x Gás P13
+📦 *Itens:*
+• 1x Gás P13
 
 👤 *Nome:* Maria Souza
 🏠 *Endereço:* Rua RB 02-A, nº 113, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
@@ -84,7 +107,9 @@ Gás do Povo com entrega:
 
 🧾 *Pedido:* PED-021226-1432-K7M
 
-📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+📦 *Itens:*
+• 1x Gás P13 (recarga pelo benefício)
+• 1x Gás P20
 
 👤 *Nome:* Maria Souza
 🆔 *CPF:* 000.000.000-00
@@ -94,7 +119,8 @@ Gás do Povo com entrega:
 🏠 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
 
-🚚 *Taxa de entrega:* R$ 20,00 – ⚡ Pix
+💵 *Demais itens:* Dinheiro – troco para R$ 200,00
+🚚 *Taxa de entrega:* R$ 20,00 – junto com os demais itens
 
 ⏳ Aguardando envio do código do benefício para o cliente.
 _Pedido enviado pelo site da Gás Modelo_
@@ -108,7 +134,8 @@ Gás do Povo com retirada:
 
 🧾 *Pedido:* PED-021226-1432-K7M
 
-📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+📦 *Itens:*
+• 1x Gás P13 (recarga pelo benefício)
 
 👤 *Nome:* Maria Souza
 🆔 *CPF:* 000.000.000-00

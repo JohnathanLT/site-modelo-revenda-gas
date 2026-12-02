@@ -39,6 +39,30 @@
 .quantity-control { display: flex; width: max-content; min-height: 48px; align-items: center; gap: .8rem; padding: .25rem; border: 1px solid #cbd5e1; border-radius: 12px; }
 .quantity-control button { display: grid; width: 40px; height: 40px; place-items: center; border: 0; border-radius: 9px; color: var(--aij-navy); background: var(--bg-soft-2); font-size: 1.4rem; cursor: pointer; }
 .quantity-control output { min-width: 1.5rem; text-align: center; font-weight: 800; }
+.order-cart { display: grid; gap: .65rem; padding: .9rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-soft); }
+.order-cart h3 { margin: 0; color: var(--aij-navy); font-size: 1.05rem; }
+.order-items-list { display: grid; gap: .5rem; }
+.order-item-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .45rem; border: 1px solid transparent; border-radius: 12px; background: white; transition: border-color .2s ease, background-color .2s ease; }
+.order-item-row.is-selected { border-color: rgba(227,30,36,.35); background: rgba(227,30,36,.05); }
+.order-item-row img { width: 48px; height: 48px; object-fit: contain; }
+.order-item-meta { display: grid; gap: .15rem; min-width: 0; }
+.order-item-meta strong { color: var(--aij-navy); font-size: .9rem; }
+.order-item-meta small { color: var(--text-muted); font-size: .8rem; }
+.order-item-quantity { display: inline-flex; align-items: center; gap: .25rem; }
+.order-item-quantity button { display: grid; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 9px; color: var(--aij-navy); background: #eef2f7; font-size: 1.25rem; font-weight: 700; cursor: pointer; }
+.order-item-quantity button:disabled { opacity: .45; cursor: not-allowed; }
+.order-item-quantity output { min-width: 1.6rem; text-align: center; font-weight: 800; }
+.order-items-summary { margin: 0; color: var(--aij-navy); font-size: .9rem; font-weight: 750; }
+.order-items-summary.is-empty { color: #b42318; }
+.gas-items-note { margin: 0; padding: .7rem .85rem; border-radius: 10px; color: var(--aij-navy); background: #eef5ff; font-size: .88rem; font-weight: 650; }
+.gas-extra-payment { display: grid; gap: .55rem; padding: .85rem; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; }
+.gas-extra-payment > .payment-assist { color: var(--aij-navy); font-weight: 750; }
+.pay-fee-with-items { display: flex; align-items: flex-start; gap: .55rem; padding: .55rem .1rem; color: var(--aij-navy); font-size: .9rem; font-weight: 650; cursor: pointer; }
+.pay-fee-with-items input { width: 1.1rem; height: 1.1rem; flex: none; margin: .05rem 0 0; accent-color: var(--aij-navy); }
+.cart-count-badge { display: inline-grid; min-width: 1.25rem; height: 1.25rem; place-items: center; padding: 0 .25rem; border-radius: 999px; color: white; background: var(--aij-red); font-size: .7rem; font-weight: 800; line-height: 1; }
+.cart-count-badge[hidden] { display: none !important; }
+.wa-float .cart-count-badge { position: absolute; top: -3px; right: -3px; }
+.product-cart-status { margin: 0 0 .5rem; color: var(--aij-red); font-size: .78rem; font-weight: 750; }
 .location-button { justify-self: start; }
 .field-note { min-height: 1.25rem; margin: 0; color: var(--text-muted); font-size: .85rem; font-weight: 500; }
 .payment-field legend { margin-bottom: .55rem; }
@@ -95,6 +119,9 @@
 .order-confirmation .btn { margin-top: .4rem; }
 .modal-open { overflow: hidden; }
 @media (max-width: 639px) {
+  .order-item-row { grid-template-columns: 48px minmax(0, 1fr) auto; gap: .45rem; padding: .35rem; }
+  .order-item-quantity { gap: .05rem; }
+  .order-item-quantity button { width: 44px; height: 44px; }
   .order-modal { align-items: end; padding: 0; }
   .order-dialog { display: flex; width: 100%; height: 92vh; height: 92dvh; max-height: 92vh; max-height: 92dvh; flex-direction: column; padding: 1.1rem 1rem max(1rem, env(safe-area-inset-bottom)); border: 0; border-radius: 22px 22px 0 0; animation: order-rise .24s ease-out; }
   #order-form { min-height: 0; overflow: auto; overscroll-behavior: contain; }

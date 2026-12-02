@@ -9,14 +9,11 @@
   const modal = document.getElementById("order-modal");
   const dialog = modal.querySelector(".order-dialog");
   const form = document.getElementById("order-form");
-  const productSelect = document.getElementById("order-product");
+  const orderItemsList = document.getElementById("order-items-list");
+  const orderItemsSummary = document.getElementById("order-items-summary");
   const paymentOptions = document.getElementById("payment-options");
   const paymentDetails = document.getElementById("payment-details");
   const gasDetails = document.getElementById("gas-details");
-  const quantityOutput = document.getElementById("order-quantity");
-  const quantityMinus = document.getElementById("quantity-minus");
-  const quantityPlus = document.getElementById("quantity-plus");
-  const quantityControl = document.querySelector(".quantity-control");
   const addressFields = [...form.querySelectorAll("[data-address-field]")];
   const addressRequired = ["rua", "bairro", "cidade"].map((name) => form.elements.namedItem(name));
   const nameInput = form.elements.namedItem("nome");
@@ -45,7 +42,8 @@
   const storageKey = "aijPedidoEndereco";
   const historyStorageKey = "aijHistoricoPedidos";
   const orderAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  let quantity = 1;
+  const maxPerItem = Math.max(1, Number(settings.maxPorItem) || 10);
+  const cartItems = Object.fromEntries(config.produtos.map((product) => [product.id, 0]));
   let selectedPayment = "";
   let paymentState = {};
   let gasState = {};
@@ -96,8 +94,7 @@
       return Array.isArray(entries) ? entries.filter((entry) => entry && typeof entry.numero === "string").slice(0, 5).map((entry) => ({
         numero: entry.numero,
         dataHora: typeof entry.dataHora === "string" ? entry.dataHora : "",
-        produto: typeof entry.produto === "string" ? entry.produto : "",
-        quantidade: Number(entry.quantidade) || 1,
+        itens: typeof entry.itens === "string" ? entry.itens : `${Number(entry.quantidade) || 1}x ${typeof entry.produto === "string" ? entry.produto : "Produto"}`,
         pagamento: typeof entry.pagamento === "string" ? entry.pagamento : ""
       })) : [];
     } catch (_) { return []; }
@@ -122,7 +119,7 @@
     return candidate;
   };
   const saveOrderHistory = (record) => {
-    const safeRecord = { numero: record.numero, dataHora: record.dataHora, produto: record.produto, quantidade: record.quantidade, pagamento: record.pagamento };
+    const safeRecord = { numero: record.numero, dataHora: record.dataHora, itens: record.itens, pagamento: record.pagamento };
     try { localStorage.setItem(historyStorageKey, JSON.stringify([safeRecord, ...readOrderHistory()].slice(0, 5))); } catch (_) { /* Histórico opcional, sem interromper o pedido. */ }
   };
   const renderOrderHistory = () => {
@@ -131,13 +128,73 @@
     if (!entries.length) historyList.append(make("li", "order-history-empty", "Nenhum pedido salvo neste aparelho."));
     entries.forEach((entry) => {
       const item = make("li", "order-history-item");
-      item.append(make("strong", "", entry.numero), make("span", "", `${entry.dataHora} · ${entry.quantidade}x ${entry.produto} · ${entry.pagamento}`));
+      item.append(make("strong", "", entry.numero), make("span", "", `${entry.dataHora} · ${entry.itens} · ${entry.pagamento}`));
       historyList.append(item);
     });
   };
   const savedFields = [nameInput, cepInput, streetInput, numberInput, neighborhoodInput, cityInput, referenceInput];
 
-  productSelect.insertAdjacentHTML("beforeend", config.produtos.map((product) => `<option value="${escapeHtml(product.id)}">${escapeHtml(product.nome)}</option>`).join(""));
+  const cartTotal = () => Object.values(cartItems).reduce((sum, qty) => sum + qty, 0);
+  const renderCart = () => {
+    orderItemsList.replaceChildren();
+    config.produtos.forEach((product) => {
+      const qty = cartItems[product.id] || 0;
+      const row = make("div", `order-item-row${qty > 0 ? " is-selected" : ""}`);
+      const image = document.createElement("img");
+      image.src = product.webp;
+      image.alt = "";
+      image.width = 48;
+      image.height = 48;
+      image.loading = "lazy";
+      const meta = make("span", "order-item-meta");
+      meta.append(make("strong", "", product.nome), make("small", "", product.tag));
+      const control = make("span", "order-item-quantity");
+      const benefitMinimum = selectedPayment === "gasDoPovo" && product.id === (gasSettings.produtoId || "p13") ? 1 : 0;
+      const minus = make("button", "", "−");
+      minus.type = "button";
+      minus.dataset.cartProduct = product.id;
+      minus.dataset.cartDelta = "-1";
+      minus.disabled = qty <= benefitMinimum;
+      minus.setAttribute("aria-label", `Diminuir ${product.nome}`);
+      const output = make("output", "", String(qty));
+      output.setAttribute("aria-live", "polite");
+      output.setAttribute("aria-label", `Quantidade de ${product.nome}`);
+      const plus = make("button", "", "+");
+      plus.type = "button";
+      plus.dataset.cartProduct = product.id;
+      plus.dataset.cartDelta = "1";
+      plus.disabled = qty >= maxPerItem;
+      plus.setAttribute("aria-label", `Aumentar ${product.nome}`);
+      control.append(minus, output, plus);
+      row.append(image, meta, control);
+      orderItemsList.append(row);
+    });
+    const total = cartTotal();
+    orderItemsSummary.textContent = total ? `${total} ${total === 1 ? "item" : "itens"} no pedido` : "Escolha pelo menos 1 item";
+    orderItemsSummary.classList.toggle("is-empty", total === 0);
+    document.querySelectorAll("[data-cart-badge]").forEach((badge) => {
+      badge.textContent = String(total);
+      badge.hidden = total === 0;
+    });
+    document.querySelectorAll("[data-product-status]").forEach((status) => {
+      const qty = cartItems[status.dataset.productStatus] || 0;
+      status.textContent = qty ? `✓ ${qty} no pedido` : "";
+      status.hidden = qty === 0;
+    });
+  };
+  const setCartQuantity = (id, next) => {
+    if (!Object.prototype.hasOwnProperty.call(cartItems, id)) return;
+    const min = selectedPayment === "gasDoPovo" && id === (gasSettings.produtoId || "p13") ? 1 : 0;
+    cartItems[id] = Math.min(maxPerItem, Math.max(min, Number(next) || 0));
+    renderCart();
+    if (selectedPayment === "gasDoPovo") renderGasDetails();
+  };
+  const cartEntries = () => config.produtos.filter((product) => cartItems[product.id] > 0).map((product) => ({ id: product.id, qtd: cartItems[product.id], nome: product.nome }));
+  const formatCartHistory = () => cartEntries().map((item) => `${item.qtd}x ${item.nome}`).join(", ");
+  orderItemsList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-cart-product]");
+    if (button) setCartQuantity(button.dataset.cartProduct, cartItems[button.dataset.cartProduct] + Number(button.dataset.cartDelta));
+  });
   if (!settings.pedirLocalizacao) locationField.hidden = true;
 
   const readAddress = () => {
@@ -170,13 +227,6 @@
       pickupDirections.href = config.empresa.mapaPlaceUrl;
     }
     clearErrors();
-  };
-  const setQuantity = (next) => {
-    quantity = Math.max(1, Number(next) || 1);
-    quantityOutput.textContent = String(quantity);
-    const fixed = selectedPayment === "gasDoPovo";
-    quantityMinus.disabled = fixed || quantity <= 1;
-    quantityPlus.disabled = fixed;
   };
   const makePills = (container, choices, selected, onSelect) => {
     container.replaceChildren();
@@ -274,8 +324,6 @@
       const button = make("button", "payment-main", label);
       button.type = "button";
       button.dataset.payment = key;
-      const gasAllowed = key !== "gasDoPovo" || productSelect.value === (gasSettings.produtoId || "p13");
-      button.title = key === "gasDoPovo" && !gasAllowed ? "Gás do Povo vale apenas para o botijão P13" : "";
       button.setAttribute("aria-pressed", String(selectedPayment === key));
       button.addEventListener("click", () => {
         clearErrors();
@@ -283,12 +331,9 @@
         paymentState = {};
         gasState = {};
         if (key === "gasDoPovo") {
-          productSelect.value = gasSettings.produtoId || "p13";
-          setQuantity(1);
-          productSelect.disabled = true;
-        } else {
-          productSelect.disabled = false;
-          setQuantity(quantity);
+          const benefitProductId = gasSettings.produtoId || "p13";
+          if (cartItems[benefitProductId] === 0) cartItems[benefitProductId] = 1;
+          renderCart();
         }
         renderPaymentChoices();
         renderPaymentDetails();
@@ -296,15 +341,13 @@
       });
       paymentOptions.append(button);
     });
-    if (productSelect.value !== (gasSettings.produtoId || "p13") && gasSettings.ativo && active("gasDoPovo")) {
-      paymentOptions.append(make("p", "gas-disabled-note", "Gás do Povo vale apenas para o botijão P13"));
-    }
   };
   const renderGasDetails = () => {
     gasDetails.replaceChildren();
     gasDetails.hidden = selectedPayment !== "gasDoPovo";
     if (gasDetails.hidden) return;
     gasDetails.append(make("p", "gas-info", "No Gás do Povo a recarga do P13 é gratuita para beneficiários. O programa não cobre o casco nem a taxa de entrega. Tenha o botijão vazio para a troca."));
+    gasDetails.append(make("p", "gas-items-note", "1 Gás P13 será pelo benefício. Os demais itens são pagos normalmente."));
     const cpfLabel = make("label", "order-field gas-cpf");
     cpfLabel.append(make("span", "", "CPF do beneficiário"));
     const cpfInput = document.createElement("input");
@@ -334,11 +377,45 @@
       pickupInfo.hidden = false;
       pickupAddress.textContent = config.empresa.endereco;
       pickupDirections.href = config.empresa.mapaPlaceUrl;
-      return;
     }
-    pickupInfo.hidden = true;
+    const remainingItems = Math.max(0, cartTotal() - 1);
+    if (remainingItems > 0) {
+      const extras = make("div", "gas-extra-payment");
+      extras.append(make("p", "payment-assist", "Como vai pagar os demais itens? *"));
+      const choices = make("div", "choice-pills gas-extra-choices");
+      makePills(choices, [
+        { value: "cartao", label: `${EMOJI.cartao} Cartão (crédito ou débito)` },
+        { value: "dinheiro", label: `${EMOJI.dinheiro} Dinheiro` },
+        { value: "pix", label: `${EMOJI.pix} Pix` }
+      ].filter(({ value }) => active(value)), gasState.itemsMethod, (value) => {
+        gasState.itemsMethod = value;
+        gasState.itemsPaymentState = gasState.itemsPaymentState || {};
+        renderGasDetails();
+        focusSelectedChoice(gasDetails.querySelector(".gas-extra-choices"));
+      });
+      if (!gasState.itemsMethod) choices.classList.add("is-invalid");
+      extras.append(choices);
+      if (gasState.itemsMethod) {
+        const methodDetails = make("div", "gas-items-payment-details");
+        renderMethodExtras(methodDetails, gasState.itemsMethod, gasState.itemsPaymentState || (gasState.itemsPaymentState = {}));
+        extras.append(methodDetails);
+      }
+      gasDetails.append(extras);
+    }
+    if (gasState.receiving === "retirada") return;
     if (gasState.receiving === "entrega") {
-      gasDetails.append(make("p", "delivery-fee-note", `Taxa de entrega: ${money(gasSettings.taxaEntrega || 0)} (paga à parte)`));
+      if (remainingItems > 0 && gasState.itemsMethod) {
+        const payFeeLabel = make("label", "pay-fee-with-items");
+        const payFee = document.createElement("input");
+        payFee.type = "checkbox";
+        payFee.checked = gasState.payFeeWithItems !== false;
+        payFee.addEventListener("change", () => { gasState.payFeeWithItems = payFee.checked; renderGasDetails(); });
+        payFeeLabel.append(payFee, make("span", "", "Pagar a taxa junto com os demais itens"));
+        gasDetails.append(payFeeLabel);
+      }
+      const feeWithItems = remainingItems > 0 && gasState.itemsMethod && gasState.payFeeWithItems !== false;
+      gasDetails.append(make("p", "delivery-fee-note", feeWithItems ? `Taxa de entrega: ${money(gasSettings.taxaEntrega || 0)} (junto com os demais itens)` : `Taxa de entrega: ${money(gasSettings.taxaEntrega || 0)} (paga à parte)`));
+      if (feeWithItems) return;
       gasDetails.append(make("p", "payment-assist", "Como vai pagar a taxa de entrega?"));
       const feeChoices = make("div", "choice-pills fee-payment-choices");
       const feeMethods = [
@@ -389,16 +466,22 @@
     selectedPayment = "";
     paymentState = {};
     gasState = {};
-    setQuantity(1);
+    const cardProductId = trigger.dataset.produto;
+    if (cardProductId && Object.prototype.hasOwnProperty.call(cartItems, cardProductId)) {
+      cartItems[cardProductId] = cartTotal() === 0 ? 1 : Math.min(maxPerItem, cartItems[cardProductId] + 1);
+    } else if (cartTotal() === 0) {
+      const defaultProductId = Object.prototype.hasOwnProperty.call(cartItems, settings.produtoPadrao) ? settings.produtoPadrao : config.produtos[0]?.id;
+      if (defaultProductId) cartItems[defaultProductId] = 1;
+    }
+    document.getElementById("number-move-status").textContent = "";
+    renderCart();
     setAddressRequired(true);
     restoreAddress();
-    productSelect.value = trigger.dataset.produto || settings.produtoPadrao || "p13";
-    productSelect.disabled = false;
     renderPaymentChoices();
     renderPaymentDetails();
     modal.hidden = false;
     document.body.classList.add("modal-open");
-    window.requestAnimationFrame(() => productSelect.focus());
+    window.requestAnimationFrame(() => nameInput.focus());
   };
   const closeModal = () => {
     modal.hidden = true;
@@ -441,18 +524,6 @@
     const last = visible[visible.length - 1];
     if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
-  });
-
-  quantityMinus.addEventListener("click", () => setQuantity(quantity - 1));
-  quantityPlus.addEventListener("click", () => setQuantity(quantity + 1));
-  productSelect.addEventListener("change", () => {
-    if (selectedPayment === "gasDoPovo" && productSelect.value !== (gasSettings.produtoId || "p13")) {
-      selectedPayment = "";
-      gasState = {};
-      setAddressRequired(true);
-      renderPaymentDetails();
-    }
-    renderPaymentChoices();
   });
 
   let cepTimer;
@@ -506,6 +577,18 @@
   };
   numberInput.addEventListener("input", clearAddressEitherError);
   complementInput.addEventListener("input", clearAddressEitherError);
+  numberInput.addEventListener("input", () => { document.getElementById("number-move-status").textContent = ""; });
+  numberInput.addEventListener("blur", () => {
+    const source = numberInput.value.trim();
+    const match = /\b(?:qd|quadra|lt|lote|casa)\b/i.exec(source);
+    if (!match) return;
+    const houseNumber = source.slice(0, match.index).replace(/[\s,;-]+$/, "").trim();
+    const movedText = source.slice(match.index).trim().replace(/^[,;\s]+|[,;\s]+$/g, "");
+    numberInput.value = houseNumber;
+    complementInput.value = [complementInput.value.trim(), movedText].filter(Boolean).join(", ");
+    document.getElementById("number-move-status").textContent = "Movemos a quadra e o lote para o campo certo ✓";
+    clearAddressEitherError();
+  });
 
   const addInvalid = (node, message = "Escolha uma opção para continuar.") => {
     if (!node) return null;
@@ -518,6 +601,7 @@
   const validate = () => {
     clearErrors();
     let firstInvalid = null;
+    if (cartTotal() === 0) firstInvalid ||= orderItemsSummary;
     form.querySelectorAll("[required]").forEach((field) => {
       if (field.disabled || field.closest("[hidden]")) return;
       if (field.dataset.cpf) return;
@@ -535,34 +619,40 @@
       firstInvalid ||= addressIdentifierError;
     }
     if (!selectedPayment) firstInvalid ||= addInvalid(paymentOptions, "Escolha uma forma de pagamento.");
-    if (selectedPayment === "cartao" && !paymentState.card) firstInvalid ||= addInvalid(paymentDetails, "Escolha Crédito ou Débito.");
-    if (selectedPayment === "dinheiro") {
-      if (paymentState.needsChange == null) firstInvalid ||= addInvalid(paymentDetails, "Escolha Sim ou Não.");
-      if (paymentState.needsChange === true && currencyNumber(paymentState.change) <= 0) {
-        const change = paymentDetails.querySelector("[data-cash-amount]");
-        if (change) { change.setAttribute("aria-invalid", "true"); firstInvalid ||= addInvalid(change.closest(".order-field"), "Informe um valor maior que zero."); }
+    const validateMethod = (method, state, container) => {
+      let invalid = null;
+      if (method === "cartao" && !state?.card) invalid ||= addInvalid(container, "Escolha Crédito ou Débito.");
+      if (method === "dinheiro") {
+        if (state?.needsChange == null) invalid ||= addInvalid(container, "Escolha Sim ou Não.");
+        if (state?.needsChange === true && currencyNumber(state.change) <= 0) {
+          const change = container?.querySelector("[data-cash-amount]");
+          if (change) { change.setAttribute("aria-invalid", "true"); invalid ||= addInvalid(change.closest(".order-field"), "Informe um valor maior que zero."); }
+        }
       }
-    }
+      return invalid;
+    };
+    if (selectedPayment === "cartao" || selectedPayment === "dinheiro") firstInvalid ||= validateMethod(selectedPayment, paymentState, paymentDetails);
     if (selectedPayment === "gasDoPovo") {
       const cpf = gasDetails.querySelector("[data-cpf]");
       if (!cpf || !cpfIsValid(cpf.value)) {
         if (cpf) { cpf.setAttribute("aria-invalid", "true"); firstInvalid ||= addInvalid(cpf.closest(".order-field"), "CPF inválido. Confira os dígitos."); }
       }
       if (!gasState.receiving) firstInvalid ||= addInvalid(gasDetails.querySelector(".gas-receiving"), "Escolha entrega ou retirada.");
+      const remainingItems = Math.max(0, cartTotal() - 1);
+      if (remainingItems > 0) {
+        if (!gasState.itemsMethod) firstInvalid ||= addInvalid(gasDetails.querySelector(".gas-extra-choices"), "Escolha como pagar os demais itens.");
+        else firstInvalid ||= validateMethod(gasState.itemsMethod, gasState.itemsPaymentState || {}, gasDetails.querySelector(".gas-items-payment-details"));
+      }
       if (gasState.receiving === "entrega") {
-        if (!gasState.feeMethod) firstInvalid ||= addInvalid(gasDetails.querySelector(".fee-payment-choices"), "Escolha como pagar a taxa de entrega.");
-        if (gasState.feeMethod === "cartao" && !gasState.feeState?.card) firstInvalid ||= addInvalid(gasDetails.querySelector(".fee-payment-details"), "Escolha Crédito ou Débito.");
-        if (gasState.feeMethod === "dinheiro") {
-          if (gasState.feeState?.needsChange == null) firstInvalid ||= addInvalid(gasDetails.querySelector(".fee-payment-details"), "Escolha Sim ou Não.");
-          if (gasState.feeState?.needsChange === true && currencyNumber(gasState.feeState.change) <= 0) {
-            const change = gasDetails.querySelector("[data-cash-amount]");
-            if (change) { change.setAttribute("aria-invalid", "true"); firstInvalid ||= addInvalid(change.closest(".order-field"), "Informe um valor maior que zero."); }
-          }
+        const feeWithItems = remainingItems > 0 && gasState.itemsMethod && gasState.payFeeWithItems !== false;
+        if (!feeWithItems) {
+          if (!gasState.feeMethod) firstInvalid ||= addInvalid(gasDetails.querySelector(".fee-payment-choices"), "Escolha como pagar a taxa de entrega.");
+          else firstInvalid ||= validateMethod(gasState.feeMethod, gasState.feeState || {}, gasDetails.querySelector(".fee-payment-details"));
         }
       }
     }
     if (firstInvalid) {
-      const errorMessage = firstInvalid.closest(".order-field, .payment-field")?.querySelector(".field-error")?.textContent || firstInvalid.parentElement?.querySelector(".field-error")?.textContent || "Confira os campos destacados.";
+      const errorMessage = firstInvalid.closest(".order-field, .payment-field")?.querySelector(".field-error")?.textContent || firstInvalid.parentElement?.querySelector(".field-error")?.textContent || firstInvalid.textContent || "Confira os campos destacados.";
       console.warn("[Pedido] Envio bloqueado pela validação:", errorMessage, firstInvalid);
       firstInvalid.focus({ preventScroll: true });
       firstInvalid.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -576,9 +666,9 @@
     if (complementInput.value.trim()) parts.push(complementInput.value.trim());
     return `${parts.join(", ")} – ${neighborhoodInput.value.trim()}, ${cityInput.value.trim()}`;
   };
-  const normalPaymentLine = () => {
-    if (selectedPayment === "cartao") return `Cartão de ${paymentState.card.toLowerCase()} (levar maquininha)`;
-    if (selectedPayment === "dinheiro") return paymentState.needsChange ? `Dinheiro – troco para ${paymentState.change}` : "Dinheiro – não precisa de troco";
+  const normalPaymentLine = (method = selectedPayment, state = paymentState) => {
+    if (method === "cartao") return `Cartão de ${(state.card || "crédito").toLowerCase()} (levar maquininha)`;
+    if (method === "dinheiro") return state.needsChange ? `Dinheiro – troco para ${state.change}` : "Dinheiro – não precisa de troco";
     return `Pix (${pixSettings.tipo || "CNPJ"} ${pixSettings.chaveExibicao || ""}) – cliente enviará o comprovante`;
   };
   const gasFeeLine = () => {
@@ -594,23 +684,32 @@
     .map((group) => group.join("\n"))
     .join("\n\n");
   const siteMessageFooter = `_Pedido enviado pelo site da ${config.empresa.nome}_`;
+  const itemMessageLines = (gasOrder = false) => cartEntries().flatMap((item) => {
+    if (gasOrder && item.id === (gasSettings.produtoId || "p13")) {
+      return [`• 1x ${item.nome} (recarga pelo benefício)`, ...(item.qtd > 1 ? [`• ${item.qtd - 1}x ${item.nome}`] : [])];
+    }
+    return [`• ${item.qtd}x ${item.nome}`];
+  });
   const buildMessage = () => {
-    const product = config.produtos.find((item) => item.id === productSelect.value);
     if (selectedPayment === "gasDoPovo") {
       const delivery = gasState.receiving === "entrega";
-      return joinMessageGroups([
+      const remainingItems = Math.max(0, cartTotal() - 1);
+      const feeWithItems = delivery && remainingItems > 0 && gasState.payFeeWithItems !== false;
+      const groups = [
         [`${EMOJI.pedido} *NOVO PEDIDO – SITE*`, `${EMOJI.gasDoPovo} *GÁS DO POVO*`, `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`],
-        [`${EMOJI.produto} *Produto:* 1x ${product.nome} (recarga pelo benefício)`],
+        [`${EMOJI.produto} *Itens:*`, ...itemMessageLines(true)],
         [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.cpf} *CPF:* ${gasState.cpf}`],
         [delivery ? `${EMOJI.entrega} *Recebimento:* Entrega` : `${EMOJI.retirada} *Recebimento:* Retirar na revenda – cliente levará o botijão vazio`, delivery ? `${EMOJI.endereco} *Endereço:* ${addressLine()}` : "", delivery && referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", delivery && locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
-        [delivery ? gasFeeLine() : ""],
+        [remainingItems > 0 ? `${EMOJI[gasState.itemsMethod] || ""} *Demais itens:* ${normalPaymentLine(gasState.itemsMethod, gasState.itemsPaymentState || {})}` : ""],
+        [delivery ? (feeWithItems ? `${EMOJI.taxa} *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – junto com os demais itens` : gasFeeLine()) : ""],
         [delivery && notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""],
         [`${EMOJI.aguardando} Aguardando envio do código do benefício para o cliente.`, siteMessageFooter]
-      ]);
+      ];
+      return joinMessageGroups(groups);
     }
     return joinMessageGroups([
       [`${EMOJI.pedido} *NOVO PEDIDO – SITE*`, `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`],
-      [`${EMOJI.produto} *Produto:* ${quantity}x ${product.nome}`],
+      [`${EMOJI.produto} *Itens:*`, ...itemMessageLines()],
       [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.endereco} *Endereço:* ${addressLine()}`, referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
       [`${EMOJI[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`],
       [notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""],
@@ -631,15 +730,20 @@
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!validate()) return;
-    const product = config.produtos.find((item) => item.id === productSelect.value);
-    const dataLayerPayment = selectedPayment === "gasDoPovo" ? "Gás do Povo" : normalPaymentLine();
+    const items = cartEntries().map(({ id, qtd }) => ({ id, qtd }));
+    const remainingItems = Math.max(0, cartTotal() - 1);
+    const dataLayerPayment = selectedPayment === "gasDoPovo"
+      ? `Gás do Povo${remainingItems > 0 ? ` + ${normalPaymentLine(gasState.itemsMethod, gasState.itemsPaymentState || {})}` : ""}`
+      : normalPaymentLine();
     try { currentOrderId = generateOrderId(); } catch (_) { orderToast.textContent = "Não foi possível gerar o número do pedido. Tente novamente."; orderToast.hidden = false; setTimeout(() => { orderToast.hidden = true; }, 5000); return; }
     const orderDate = new Date();
-    saveOrderHistory({ numero: currentOrderId, dataHora: localDateTime(orderDate), produto: product.nome, quantidade: selectedPayment === "gasDoPovo" ? 1 : quantity, pagamento: dataLayerPayment });
+    saveOrderHistory({ numero: currentOrderId, dataHora: localDateTime(orderDate), itens: formatCartHistory(), pagamento: dataLayerPayment });
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: "pedido_whatsapp", pedido: currentOrderId, produto: product.nome, pagamento: dataLayerPayment });
+    window.dataLayer.push({ event: "pedido_whatsapp", pedido: currentOrderId, itens: items, total_itens: cartTotal(), pagamento: dataLayerPayment });
     if (selectedPayment !== "gasDoPovo" || gasState.receiving === "entrega") saveAddress();
     pendingWhatsAppUrl = window.waLink(buildMessage());
+    config.produtos.forEach((product) => { cartItems[product.id] = 0; });
+    renderCart();
     if (selectedPayment === "gasDoPovo") {
       confirmationLink.href = pendingWhatsAppUrl;
       try { window.open(pendingWhatsAppUrl, "_blank", "noopener,noreferrer"); }
@@ -655,5 +759,6 @@
     closeModal();
   });
 
+  renderCart();
   renderPaymentChoices();
 }());
