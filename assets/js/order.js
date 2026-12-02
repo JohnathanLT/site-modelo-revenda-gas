@@ -588,36 +588,34 @@
     if (feeMethod === "dinheiro") label = gasState.feeState.needsChange ? `Dinheiro – troco para ${gasState.feeState.change}` : "Dinheiro – não precisa de troco";
     return `${EMOJI.taxa} *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – ${EMOJI[feeMethod] || ""} ${label}`;
   };
+  const joinMessageGroups = (groups) => groups
+    .map((group) => group.filter(Boolean))
+    .filter((group) => group.length)
+    .map((group) => group.join("\n"))
+    .join("\n\n");
+  const siteMessageFooter = `_Pedido enviado pelo site da ${config.empresa.nome}_`;
   const buildMessage = () => {
     const product = config.produtos.find((item) => item.id === productSelect.value);
     if (selectedPayment === "gasDoPovo") {
-      const lines = [
-        `${EMOJI.pedido} *NOVO PEDIDO – SITE*`,
-        `${EMOJI.gasDoPovo} *GÁS DO POVO*`,
-        `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`,
-        `${EMOJI.produto} *Produto:* 1x ${product.nome} (recarga pelo benefício)`,
-        `${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`,
-        `${EMOJI.cpf} *CPF:* ${gasState.cpf}`,
-        gasState.receiving === "entrega" ? `${EMOJI.entrega} *Recebimento:* Entrega` : `${EMOJI.retirada} *Recebimento:* Retirar na revenda – cliente levará o botijão vazio`,
-        gasState.receiving === "entrega" ? `${EMOJI.endereco} *Endereço:* ${addressLine()}` : "",
-        gasState.receiving === "entrega" && locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : "",
-        gasState.receiving === "entrega" ? gasFeeLine() : "",
-        gasState.receiving === "entrega" && notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : "",
-        `${EMOJI.aguardando} Aguardando envio do código do benefício para o cliente.`
-      ].filter(Boolean);
-      return lines.join("\n");
+      const delivery = gasState.receiving === "entrega";
+      return joinMessageGroups([
+        [`${EMOJI.pedido} *NOVO PEDIDO – SITE*`, `${EMOJI.gasDoPovo} *GÁS DO POVO*`, `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`],
+        [`${EMOJI.produto} *Produto:* 1x ${product.nome} (recarga pelo benefício)`],
+        [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.cpf} *CPF:* ${gasState.cpf}`],
+        [delivery ? `${EMOJI.entrega} *Recebimento:* Entrega` : `${EMOJI.retirada} *Recebimento:* Retirar na revenda – cliente levará o botijão vazio`, delivery ? `${EMOJI.endereco} *Endereço:* ${addressLine()}` : "", delivery && referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", delivery && locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
+        [delivery ? gasFeeLine() : ""],
+        [delivery && notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""],
+        [`${EMOJI.aguardando} Aguardando envio do código do benefício para o cliente.`, siteMessageFooter]
+      ]);
     }
-    return [
-      `${EMOJI.pedido} *NOVO PEDIDO – SITE*`,
-      `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`,
-      `${EMOJI.produto} *Produto:* ${quantity}x ${product.nome}`,
-      `${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`,
-      `${EMOJI.endereco} *Endereço:* ${addressLine()}`,
-      referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "",
-      locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : "",
-      `${EMOJI[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`,
-      notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""
-    ].filter(Boolean).join("\n");
+    return joinMessageGroups([
+      [`${EMOJI.pedido} *NOVO PEDIDO – SITE*`, `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`],
+      [`${EMOJI.produto} *Produto:* ${quantity}x ${product.nome}`],
+      [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.endereco} *Endereço:* ${addressLine()}`, referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
+      [`${EMOJI[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`],
+      [notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""],
+      [siteMessageFooter]
+    ]);
   };
   document.getElementById("copy-order-number").addEventListener("click", async () => {
     try {

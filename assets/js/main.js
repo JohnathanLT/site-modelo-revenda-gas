@@ -122,10 +122,77 @@
   drawer.querySelectorAll("a, button").forEach((link) => link.addEventListener("click", closeMenu));
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !backdrop.hidden) { closeMenu(); menuButton.focus(); } });
 
+  document.querySelectorAll("[data-home-link]").forEach((link) => link.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (!backdrop.hidden) closeMenu();
+    if (window.location.hash) window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    document.getElementById("top").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }));
+
+  const navLinks = [...document.querySelectorAll(".desktop-nav a, .drawer-nav a")];
+  const navSections = [...new Set(navLinks.map((link) => document.querySelector(link.getAttribute("href"))).filter(Boolean))];
+  const setActiveNav = (section) => navLinks.forEach((link) => {
+    const active = link.hash === `#${section.id}`;
+    link.classList.toggle("is-active", active);
+    if (active) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+  if ("IntersectionObserver" in window) {
+    const navObserver = new IntersectionObserver((entries) => {
+      const active = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)
+        .sort((a, b) => Math.abs(a.getBoundingClientRect().top - window.innerHeight * .28) - Math.abs(b.getBoundingClientRect().top - window.innerHeight * .28))[0];
+      if (active) setActiveNav(active);
+    }, { rootMargin: "-16% 0px -64% 0px", threshold: 0 });
+    navSections.forEach((section) => navObserver.observe(section));
+  }
+
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver((entries, activeObserver) => entries.forEach((entry) => {
       if (entry.isIntersecting) { entry.target.classList.add("is-visible"); activeObserver.unobserve(entry.target); }
     }), { threshold: 0.12 });
     document.querySelectorAll(".reveal").forEach((item) => observer.observe(item));
   } else document.querySelectorAll(".reveal").forEach((item) => item.classList.add("is-visible"));
+
+  const floatingCta = document.getElementById("floating-order-cta");
+  const ctaSettings = config.ctaFlutuante || {};
+  if (floatingCta && ctaSettings.ativo !== false) {
+    document.getElementById("floating-order-cta-title").textContent = ctaSettings.titulo || "🔥 Faça já o seu pedido!";
+    document.getElementById("floating-order-cta-text").textContent = (ctaSettings.texto || "A melhor empresa de gás de {{cidade}} entrega pra você.").replaceAll("{{cidade}}", config.empresa.cidade);
+    document.getElementById("floating-order-cta-button").textContent = ctaSettings.botao || "Clique aqui";
+    let productsReached = false;
+    let contactVisible = false;
+    let footerVisible = false;
+    let dismissed = false;
+    try { dismissed = window.sessionStorage.getItem("aijFloatingOrderCtaDismissed") === "1"; } catch (_) { /* A sessão pode estar indisponível. */ }
+    const orderModal = document.getElementById("order-modal");
+    const shouldShowCta = () => productsReached && !contactVisible && !footerVisible && !dismissed && orderModal.hidden;
+    let hideCtaTimer = 0;
+    const updateFloatingCta = () => {
+      if (hideCtaTimer) window.clearTimeout(hideCtaTimer);
+      if (shouldShowCta()) {
+        floatingCta.hidden = false;
+        window.requestAnimationFrame(() => floatingCta.classList.add("is-visible"));
+      } else {
+        floatingCta.classList.remove("is-visible");
+        hideCtaTimer = window.setTimeout(() => { if (!shouldShowCta()) floatingCta.hidden = true; }, 350);
+      }
+    };
+    document.getElementById("floating-order-cta-close").addEventListener("click", () => {
+      dismissed = true;
+      try { window.sessionStorage.setItem("aijFloatingOrderCtaDismissed", "1"); } catch (_) { /* O fechamento continua valendo nesta página. */ }
+      updateFloatingCta();
+    });
+    document.addEventListener("click", (event) => { if (event.target.closest("[data-pedido]")) updateFloatingCta(); });
+    new MutationObserver(updateFloatingCta).observe(orderModal, { attributes: true, attributeFilter: ["hidden"] });
+    if ("IntersectionObserver" in window) {
+      const ctaObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
+        if (entry.target.id === "produtos" && entry.isIntersecting) productsReached = true;
+        if (entry.target.id === "contato") contactVisible = entry.isIntersecting;
+        if (entry.target.matches("footer")) footerVisible = entry.isIntersecting;
+        updateFloatingCta();
+      }), { threshold: .08 });
+      [document.getElementById("produtos"), document.getElementById("contato"), document.querySelector("footer")].forEach((section) => { if (section) ctaObserver.observe(section); });
+    }
+    updateFloatingCta();
+  }
 }());

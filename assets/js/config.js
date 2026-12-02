@@ -39,6 +39,7 @@ window.SITE_CONFIG = {
       gasDoPovo: { ativo: true, produtoId: "p13", taxaEntrega: 20.00, permiteRetirada: true }
     }
   },
+  ctaFlutuante: { ativo: true, titulo: "🔥 Faça já o seu pedido!", texto: "A melhor empresa de gás de {{cidade}} entrega pra você.", botao: "Clique aqui" },
   analytics: { gtmId: "" },
   creditos: { nome: "AIJ Sistem", url: "https://aijsistem.com.br" }
 };

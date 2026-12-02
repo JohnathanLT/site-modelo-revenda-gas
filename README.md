@@ -51,6 +51,8 @@ Todos os links de WhatsApp são montados por `waLink()` em `assets/js/main.js` n
 
 O modal oferece Cartão (crédito ou débito), Dinheiro (com escolha sobre troco), Pix e Gás do Povo. No Pix, o cliente copia a chave e envia o comprovante na conversa. No Gás do Povo, o P13 é pré-selecionado, o CPF é validado e pode-se escolher entrega ou retirada. Cada envio recebe um número `PED-DDMMAA-HHMM-XXX`, usando a hora local do aparelho e caracteres aleatórios sem ambiguidades. No Gás do Povo, o WhatsApp abre no mesmo clique em “Enviar pedido”; a confirmação mantém “Abrir WhatsApp novamente” como alternativa se o navegador bloquear a nova aba e mostra o número do pedido. O histórico opcional guarda os cinco pedidos recentes neste aparelho, somente com número, data/hora, produto, quantidade e forma de pagamento. CPF, endereço completo e localização não entram nesse histórico. O CPF só entra na mensagem do WhatsApp; não é guardado no `localStorage` nem enviado ao `dataLayer`. A localização nunca é persistida. `pedirLocalizacao` controla o botão de localização, e `usarViaCep` liga ou desliga a consulta do CEP. “Usar outro endereço” apaga nome e endereço salvos.
 
+O convite flutuante surge depois que a seção de produtos entra na tela, desaparece ao abrir o modal e quando Contato ou o rodapé estão visíveis; fechar no X o oculta pelo restante da sessão. Configure `ctaFlutuante.ativo`, `titulo`, `texto` (use `{{cidade}}`) e `botao` em `assets/js/config.js`.
+
 O endereço pede rua, bairro e cidade. “Número (opcional)” e “Quadra, Lote e Complemento” são campos alternativos: basta preencher um deles; se ambos ficarem vazios, o formulário avisa junto ao segundo campo. O `localStorage` salva os campos com os nomes `numero` e `quadraLoteComplemento`, além do restante do endereço, e continua lendo o antigo campo `complemento` para compatibilidade.
 
 Exemplo de mensagem enviada para cartão:
@@ -58,13 +60,19 @@ Exemplo de mensagem enviada para cartão:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🧾 *Pedido:* PED-021226-1432-K7M
+
 📦 *Produto:* 1x Gás P13
+
 👤 *Nome:* Maria Souza
-🏠 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
+🏠 *Endereço:* Rua RB 02-A, nº 113, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📌 *Referência:* portão azul
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+
 💳 *Pagamento:* Cartão de crédito (levar maquininha)
+
 📝 *Obs.:* entregar após 14h
+
+_Pedido enviado pelo site da Gás Modelo_
 ```
 
 Mensagens de pagamento:
@@ -82,15 +90,22 @@ Gás do Povo com entrega:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
+
 🧾 *Pedido:* PED-021226-1432-K7M
+
 📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+
 👤 *Nome:* Maria Souza
 🆔 *CPF:* 000.000.000-00
+
 🚚 *Recebimento:* Entrega
 🏠 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+
 🚚 *Taxa de entrega:* R$ 20,00 – ⚡ Pix
+
 ⏳ Aguardando envio do código do benefício para o cliente.
+_Pedido enviado pelo site da Gás Modelo_
 ```
 
 Gás do Povo com retirada:
@@ -98,12 +113,18 @@ Gás do Povo com retirada:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
+
 🧾 *Pedido:* PED-021226-1432-K7M
+
 📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+
 👤 *Nome:* Maria Souza
 🆔 *CPF:* 000.000.000-00
+
 🏪 *Recebimento:* Retirar na revenda – cliente levará o botijão vazio
+
 ⏳ Aguardando envio do código do benefício para o cliente.
+_Pedido enviado pelo site da Gás Modelo_
 ```
 
 Dimensões ideais: logo SVG com área visual próxima de 420×144; imagem hero PNG/WebP/SVG até 900×900; fachada 1200×800; fotos de produto quadradas, até 600×600; Open Graph 1200×630; favicon 32×32 e ícone Apple 180×180. Prefira WebP para fotos mantendo PNG como alternativa. As fotos atuais de produtos não exibem logotipos de distribuidora.

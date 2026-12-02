@@ -38,6 +38,8 @@ Os links são centralizados na função `waLink()` em `assets/js/main.js` e usam
 
 Os meios de pagamento aparecem quando seu objeto tem `ativo: true`; defina `ativo: false` para ocultar uma opção. Para usar outro Pix, atualize `tipo`, `chave` (somente números), `chaveExibicao` (formatação mostrada ao cliente) e `favorecido`. O botão de cópia usa apenas os dígitos de `chave`. Para o Gás do Povo, `produtoId` define o produto elegível, `taxaEntrega` define a taxa exibida e enviada na mensagem, e `permiteRetirada` controla a opção de retirada. Defina `ativo: false` para remover essa opção para o cliente.
 
+O convite flutuante surge depois que a seção de produtos entra na tela, desaparece ao abrir o modal e quando Contato ou o rodapé estão visíveis; fechar no X o oculta pelo restante da sessão. Configure `ctaFlutuante.ativo`, `titulo`, `texto` (use `{{cidade}}`) e `botao` em `assets/js/config.js`.
+
 As formas são Cartão (com Crédito/Débito), Dinheiro (com Sim/Não para troco), Pix e Gás do Povo. A taxa do Gás do Povo pode ser paga por Pix, Dinheiro ou Cartão e reutiliza as mesmas regras auxiliares. A chave Pix exibida e copiada vem do config e não fica escrita no HTML. `pedirLocalizacao` controla o botão de localização; `usarViaCep` liga ou desliga a busca do CEP. Quando ViaCEP falhar, o endereço pode ser preenchido manualmente.
 
 O endereço usa os campos **Número (opcional)** e **Quadra, Lote e Complemento**; é necessário preencher ao menos um dos dois. Se ambos ficarem vazios, a validação mostra “Informe o número ou a quadra e o lote.” abaixo do campo Quadra, Lote e Complemento. O `localStorage` salva os valores nas chaves `numero` e `quadraLoteComplemento` (e aceita o antigo nome `complemento` ao restaurar endereços já salvos). O navegador também pode lembrar nome e restante do endereço, dentro de tratamento de erro. “Usar outro endereço” remove os dados salvos. A localização e o CPF do Gás do Povo nunca são armazenados; o CPF só é incluído na mensagem do WhatsApp e não é enviado ao `dataLayer`. Campos obrigatórios, incluindo o dígito verificador do CPF, são validados antes de abrir o WhatsApp. No Gás do Povo, o código do benefício não é pedido no formulário: a revenda solicita o código na maquininha e a tela de confirmação orienta o cliente a aguardá-lo por SMS ou WhatsApp. Essa tela aparece somente nesse pagamento; o WhatsApp abre sincronamente no clique de envio, e o link real “Abrir WhatsApp novamente” fica disponível caso o navegador bloqueie a nova aba. Cartão, Dinheiro e Pix abrem o WhatsApp diretamente e mostram por cinco segundos o número do pedido no aviso de abertura.
@@ -49,13 +51,19 @@ Mensagem de exemplo para cartão:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🧾 *Pedido:* PED-021226-1432-K7M
+
 📦 *Produto:* 1x Gás P13
+
 👤 *Nome:* Maria Souza
-🏠 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
+🏠 *Endereço:* Rua RB 02-A, nº 113, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📌 *Referência:* portão azul
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+
 💳 *Pagamento:* Cartão de crédito (levar maquininha)
+
 📝 *Obs.:* entregar após 14h
+
+_Pedido enviado pelo site da Gás Modelo_
 ```
 
 Linhas de pagamento:
@@ -73,15 +81,23 @@ Gás do Povo com entrega:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
+
 🧾 *Pedido:* PED-021226-1432-K7M
+
 📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+
 👤 *Nome:* Maria Souza
 🆔 *CPF:* 000.000.000-00
+
 🚚 *Recebimento:* Entrega
+
 🏠 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+
 🚚 *Taxa de entrega:* R$ 20,00 – ⚡ Pix
+
 ⏳ Aguardando envio do código do benefício para o cliente.
+_Pedido enviado pelo site da Gás Modelo_
 ```
 
 Gás do Povo com retirada:
@@ -89,10 +105,16 @@ Gás do Povo com retirada:
 ```text
 🛒 *NOVO PEDIDO – SITE*
 🔥 *GÁS DO POVO*
+
 🧾 *Pedido:* PED-021226-1432-K7M
+
 📦 *Produto:* 1x Gás P13 (recarga pelo benefício)
+
 👤 *Nome:* Maria Souza
 🆔 *CPF:* 000.000.000-00
+
 🏪 *Recebimento:* Retirar na revenda – cliente levará o botijão vazio
+
 ⏳ Aguardando envio do código do benefício para o cliente.
+_Pedido enviado pelo site da Gás Modelo_
 ```
