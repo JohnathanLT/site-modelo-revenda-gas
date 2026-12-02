@@ -54,16 +54,18 @@ Mensagem de exemplo para cartão:
 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 *Referência:* portão azul
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
-*Pagamento:* Cartão de crédito (levar maquininha)
+💳 *Pagamento:* Cartão de crédito (levar maquininha)
 *Obs.:* entregar após 14h
 ```
 
 Linhas de pagamento:
 
 ```text
-*Pagamento:* Dinheiro – troco para R$ 150,00
-*Pagamento:* Dinheiro – não precisa de troco
-*Pagamento:* Pix (CNPJ 21.797.876/0001-80) – cliente enviará o comprovante
+💳 *Pagamento:* Cartão de crédito (levar maquininha)
+💳 *Pagamento:* Cartão de débito (levar maquininha)
+💵 *Pagamento:* Dinheiro – troco para R$ 150,00
+💵 *Pagamento:* Dinheiro – não precisa de troco
+⚡ *Pagamento:* Pix (CNPJ 21.797.876/0001-80) – cliente enviará o comprovante
 ```
 
 Gás do Povo com entrega:
@@ -78,7 +80,7 @@ Gás do Povo com entrega:
 *Recebimento:* Entrega
 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
-*Taxa de entrega:* R$ 20,00 – pagamento em Pix
+🚚 *Taxa de entrega:* R$ 20,00 – ⚡ Pix
 ⏳ Aguardando envio do código do benefício para o cliente.
 ```
 

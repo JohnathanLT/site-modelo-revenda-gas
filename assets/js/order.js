@@ -2,6 +2,7 @@
   "use strict";
   const config = window.SITE_CONFIG;
   if (!config) return;
+  const EMOJI_PAGAMENTO = Object.freeze({ cartao: "💳", dinheiro: "💵", pix: "⚡", gasDoPovo: "🔥" });
 
   const settings = config.pedido || {};
   const paymentConfig = settings.pagamento || {};
@@ -263,10 +264,10 @@
     if (method === "pix") renderPixBox(container);
   };
   const paymentChoices = [
-    { key: "cartao", label: "💳 Cartão (crédito ou débito)" },
-    { key: "dinheiro", label: "💵 Dinheiro" },
-    { key: "pix", label: "⚡ Pix" },
-    { key: "gasDoPovo", label: "🔥 Gás do Povo" }
+    { key: "cartao", label: `${EMOJI_PAGAMENTO.cartao} Cartão (crédito ou débito)` },
+    { key: "dinheiro", label: `${EMOJI_PAGAMENTO.dinheiro} Dinheiro` },
+    { key: "pix", label: `${EMOJI_PAGAMENTO.pix} Pix` },
+    { key: "gasDoPovo", label: `${EMOJI_PAGAMENTO.gasDoPovo} Gás do Povo` }
   ];
   const renderPaymentChoices = () => {
     paymentOptions.replaceChildren();
@@ -585,7 +586,7 @@
     let label = feeMethod === "pix" ? "Pix" : "Cartão";
     if (feeMethod === "cartao" && gasState.feeState.card) label = `Cartão de ${gasState.feeState.card.toLowerCase()} (levar maquininha)`;
     if (feeMethod === "dinheiro") label = gasState.feeState.needsChange ? `Dinheiro – troco para ${gasState.feeState.change}` : "Dinheiro – não precisa de troco";
-    return `*Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – pagamento em ${label}`;
+    return `🚚 *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – ${EMOJI_PAGAMENTO[feeMethod] || ""} ${label}`;
   };
   const buildMessage = () => {
     const product = config.produtos.find((item) => item.id === productSelect.value);
@@ -614,7 +615,7 @@
       `*Endereço:* ${addressLine()}`,
       referenceInput.value.trim() ? `*Referência:* ${referenceInput.value.trim()}` : "",
       locationUrl ? `📍 *Localização:* ${locationUrl}` : "",
-      `*Pagamento:* ${normalPaymentLine()}`,
+      `${EMOJI_PAGAMENTO[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`,
       notesInput.value.trim() ? `*Obs.:* ${notesInput.value.trim()}` : ""
     ].filter(Boolean).join("\n");
   };

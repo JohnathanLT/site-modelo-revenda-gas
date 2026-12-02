@@ -63,16 +63,18 @@ Exemplo de mensagem enviada para cartão:
 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 *Referência:* portão azul
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
-*Pagamento:* Cartão de crédito (levar maquininha)
+💳 *Pagamento:* Cartão de crédito (levar maquininha)
 *Obs.:* entregar após 14h
 ```
 
 Mensagens de pagamento:
 
 ```text
-*Pagamento:* Dinheiro – troco para R$ 150,00
-*Pagamento:* Dinheiro – não precisa de troco
-*Pagamento:* Pix (CNPJ 21.797.876/0001-80) – cliente enviará o comprovante
+💳 *Pagamento:* Cartão de crédito (levar maquininha)
+💳 *Pagamento:* Cartão de débito (levar maquininha)
+💵 *Pagamento:* Dinheiro – troco para R$ 150,00
+💵 *Pagamento:* Dinheiro – não precisa de troco
+⚡ *Pagamento:* Pix (CNPJ 21.797.876/0001-80) – cliente enviará o comprovante
 ```
 
 Gás do Povo com entrega:
@@ -87,7 +89,7 @@ Gás do Povo com entrega:
 *Recebimento:* Entrega
 *Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
-*Taxa de entrega:* R$ 20,00 – pagamento em Pix
+🚚 *Taxa de entrega:* R$ 20,00 – ⚡ Pix
 ⏳ Aguardando envio do código do benefício para o cliente.
 ```
 
@@ -104,7 +106,7 @@ Gás do Povo com retirada:
 ⏳ Aguardando envio do código do benefício para o cliente.
 ```
 
-Dimensões ideais: logo SVG com área visual próxima de 420×144; imagem hero PNG/WebP/SVG até 900×900; fachada 1200×800; fotos de produto quadradas, até 600×600; Open Graph 1200×630; favicon 32×32 e ícone Apple 180×180. Prefira WebP para fotos mantendo PNG como alternativa.
+Dimensões ideais: logo SVG com área visual próxima de 420×144; imagem hero PNG/WebP/SVG até 900×900; fachada 1200×800; fotos de produto quadradas, até 600×600; Open Graph 1200×630; favicon 32×32 e ícone Apple 180×180. Prefira WebP para fotos mantendo PNG como alternativa. As fotos atuais de produtos não exibem logotipos de distribuidora.
 
 ### Atualizar a localização no mapa
 
