@@ -466,7 +466,8 @@
     if (deliveryAddressRequired && !numberInput.value.trim() && !complementInput.value.trim()) {
       const complementField = complementInput.closest(".order-field");
       complementInput.setAttribute("aria-invalid", "true");
-      firstInvalid ||= addInvalid(complementField, "Informe o número ou a quadra e o lote.");
+      const addressIdentifierError = addInvalid(complementField, "Informe o número ou a quadra e o lote.");
+      firstInvalid ||= addressIdentifierError;
     }
     if (!selectedPayment) firstInvalid ||= addInvalid(paymentOptions, "Escolha uma forma de pagamento.");
     if (selectedPayment === "cartao" && !paymentState.card) firstInvalid ||= addInvalid(paymentDetails, "Escolha Crédito ou Débito.");
