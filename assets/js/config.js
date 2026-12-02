@@ -27,6 +27,17 @@ window.SITE_CONFIG = {
     { id: "p45", nome: "Gás P45", tag: "45 kg", img: "assets/img/produtos/p45.png", webp: "assets/img/produtos/p45.webp", destaque: false, desc: "Cilindro de 45kg para comércios, restaurantes, padarias e empresas." },
     { id: "agua", nome: "Água Mineral", tag: "20 L", img: "assets/img/produtos/agua.png", webp: "assets/img/produtos/agua.webp", destaque: false, desc: "Galão de 20 litros de água mineral." }
   ],
+  pedido: {
+    produtoPadrao: "p13",
+    pedirLocalizacao: true,
+    usarViaCep: true,
+    pagamento: {
+      cartao: { ativo: true },
+      dinheiro: { ativo: true },
+      pix: { ativo: true, tipo: "CNPJ", chave: "21797876000180", chaveExibicao: "21.797.876/0001-80", favorecido: "AIJ SISTEM LTDA" },
+      gasDoPovo: { ativo: true, produtoId: "p13", taxaEntrega: 20.00, permiteRetirada: true }
+    }
+  },
   analytics: { gtmId: "" },
   creditos: { nome: "AIJ Sistem", url: "https://aijsistem.com.br" }
 };

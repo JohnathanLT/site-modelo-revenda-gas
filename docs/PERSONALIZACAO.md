@@ -11,3 +11,79 @@
 9. **Domínio e SEO:** atualize `empresa.siteUrl`, `robots.txt`, `sitemap.xml`, canonical e arte social de 1200×630.
 10. **Analytics:** adicione o ID de contêiner GTM em `analytics.gtmId`; vazio mantém o script do Google Tag Manager desativado.
 11. **Antes de publicar:** valide mapa, telefone, links WhatsApp por produto, horários, imagens, textos, layout em celular e domínio.
+
+## Formulário de pedido pelo WhatsApp
+
+Todos os botões de WhatsApp abrem o modal de pedido: header, gaveta mobile, hero, cards, seção Sobre, Contato e botão flutuante. O card pré-seleciona seu produto; os demais começam com o produto padrão. O link discreto “Só quero tirar uma dúvida” dentro do modal é o único atalho que abre uma conversa direta.
+
+Personalize no `assets/js/config.js`:
+
+```js
+pedido: {
+  produtoPadrao: "p13",
+  pedirLocalizacao: true,
+  usarViaCep: true,
+  pagamento: {
+    cartao: { ativo: true },
+    dinheiro: { ativo: true },
+    pix: { ativo: true, tipo: "CNPJ", chave: "21797876000180", chaveExibicao: "21.797.876/0001-80", favorecido: "AIJ SISTEM LTDA" },
+    gasDoPovo: { ativo: true, produtoId: "p13", taxaEntrega: 20.00, permiteRetirada: true }
+  }
+}
+```
+
+Troque `empresa.whatsapp` para o número comercial desejado, sempre com código do país e DDD, sem `+`, espaços ou pontuação. `produtoPadrao` escolhe o produto inicial dos botões que não vieram de um card; cada card informa seu próprio produto.
+
+Os meios de pagamento aparecem quando seu objeto tem `ativo: true`; defina `ativo: false` para ocultar uma opção. Para usar outro Pix, atualize `tipo`, `chave` (somente números), `chaveExibicao` (formatação mostrada ao cliente) e `favorecido`. O botão de cópia usa apenas os dígitos de `chave`. Para o Gás do Povo, `produtoId` define o produto elegível, `taxaEntrega` define a taxa exibida e enviada na mensagem, e `permiteRetirada` controla a opção de retirada. Defina `ativo: false` para remover essa opção para o cliente.
+
+As formas são Cartão (com Crédito/Débito), Dinheiro (com Sim/Não para troco), Pix e Gás do Povo. A taxa do Gás do Povo pode ser paga por Pix, Dinheiro ou Cartão e reutiliza as mesmas regras auxiliares. A chave Pix exibida e copiada vem do config e não fica escrita no HTML. `pedirLocalizacao` controla o botão de localização; `usarViaCep` liga ou desliga a busca do CEP. Quando ViaCEP falhar, o endereço pode ser preenchido manualmente.
+
+O navegador pode lembrar nome e endereço no `localStorage`, dentro de tratamento de erro. “Usar outro endereço” remove os dados salvos. A localização e o CPF do Gás do Povo nunca são armazenados; o CPF só é incluído na mensagem do WhatsApp e não é enviado ao `dataLayer`. Campos obrigatórios, incluindo o dígito verificador do CPF, são validados antes de abrir o WhatsApp. No Gás do Povo, o código do benefício não é pedido no formulário: a revenda solicita o código na maquininha e a tela de confirmação orienta o cliente a aguardá-lo por SMS ou WhatsApp.
+
+Mensagem de exemplo para cartão:
+
+```text
+🛒 *NOVO PEDIDO – SITE*
+*Produto:* 1x Gás P13
+*Nome:* Maria Souza
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+*Referência:* portão azul
+📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+*Pagamento:* Cartão de crédito (levar maquininha)
+*Obs.:* entregar após 14h
+```
+
+Linhas de pagamento:
+
+```text
+*Pagamento:* Dinheiro – troco para R$ 150,00
+*Pagamento:* Dinheiro – não precisa de troco
+*Pagamento:* Pix (CNPJ 21.797.876/0001-80) – cliente enviará o comprovante
+```
+
+Gás do Povo com entrega:
+
+```text
+🛒 *NOVO PEDIDO – SITE*
+🔥 *GÁS DO POVO*
+*Produto:* 1x Gás P13 (recarga pelo benefício)
+*Nome:* Maria Souza
+*CPF:* 000.000.000-00
+*Recebimento:* Entrega
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+*Taxa de entrega:* R$ 20,00 – pagamento em Pix
+⏳ Aguardando envio do código do benefício para o cliente.
+```
+
+Gás do Povo com retirada:
+
+```text
+🛒 *NOVO PEDIDO – SITE*
+🔥 *GÁS DO POVO*
+*Produto:* 1x Gás P13 (recarga pelo benefício)
+*Nome:* Maria Souza
+*CPF:* 000.000.000-00
+*Recebimento:* Retirar na revenda (cliente levará o botijão vazio)
+⏳ Aguardando envio do código do benefício para o cliente.
+```

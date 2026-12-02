@@ -25,6 +25,78 @@ Abra `index.html` diretamente no navegador. Para servir os arquivos por HTTP, ex
 3. Atualize as quatro cores de marca e tokens visuais em `assets/css/variables.css` quando a identidade do cliente exigir.
 4. Troque domínio e URL do site em `config.js`, `robots.txt` e `sitemap.xml`.
 
+## Pedido completo pelo WhatsApp
+
+Todos os botões de WhatsApp abrem o mesmo formulário de pedido. O card pré-seleciona o produto; os outros botões começam com o produto padrão configurado. O link “Só quero tirar uma dúvida” dentro do modal abre uma conversa direta sem pedido.
+
+Configure o recurso em `pedido` no `assets/js/config.js`:
+
+```js
+pedido: {
+  produtoPadrao: "p13",
+  pedirLocalizacao: true,
+  usarViaCep: true,
+  pagamento: {
+    cartao: { ativo: true },
+    dinheiro: { ativo: true },
+    pix: { ativo: true, tipo: "CNPJ", chave: "21797876000180", chaveExibicao: "21.797.876/0001-80", favorecido: "AIJ SISTEM LTDA" },
+    gasDoPovo: { ativo: true, produtoId: "p13", taxaEntrega: 20.00, permiteRetirada: true }
+  }
+}
+```
+
+Troque `empresa.whatsapp` em `assets/js/config.js` para alterar o número de destino (somente dígitos, com código do país e DDD). Ative ou oculte cada pagamento com `ativo`. Para personalizar o Pix, ajuste `tipo`, `chave` (somente números), `chaveExibicao` e `favorecido` em `pedido.pagamento.pix`. Ajuste `pedido.pagamento.gasDoPovo.taxaEntrega` para o valor da entrega e `produtoId` para o produto elegível. Esses dados vêm do config, não do HTML.
+
+O modal oferece Cartão (crédito ou débito), Dinheiro (com escolha sobre troco), Pix e Gás do Povo. No Pix, o cliente copia a chave e envia o comprovante na conversa. No Gás do Povo, o P13 é pré-selecionado, o CPF é validado e pode-se escolher entrega ou retirada. O CPF só entra na mensagem do WhatsApp; não é guardado no `localStorage` nem enviado ao `dataLayer`. A localização nunca é persistida. `pedirLocalizacao` controla o botão de localização, e `usarViaCep` liga ou desliga a consulta do CEP. “Usar outro endereço” apaga nome e endereço salvos.
+
+Exemplo de mensagem enviada para cartão:
+
+```text
+🛒 *NOVO PEDIDO – SITE*
+*Produto:* 1x Gás P13
+*Nome:* Maria Souza
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+*Referência:* portão azul
+📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+*Pagamento:* Cartão de crédito (levar maquininha)
+*Obs.:* entregar após 14h
+```
+
+Mensagens de pagamento:
+
+```text
+*Pagamento:* Dinheiro – troco para R$ 150,00
+*Pagamento:* Dinheiro – não precisa de troco
+*Pagamento:* Pix (CNPJ 21.797.876/0001-80) – cliente enviará o comprovante
+```
+
+Gás do Povo com entrega:
+
+```text
+🛒 *NOVO PEDIDO – SITE*
+🔥 *GÁS DO POVO*
+*Produto:* 1x Gás P13 (recarga pelo benefício)
+*Nome:* Maria Souza
+*CPF:* 000.000.000-00
+*Recebimento:* Entrega
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
+*Taxa de entrega:* R$ 20,00 – pagamento em Pix
+⏳ Aguardando envio do código do benefício para o cliente.
+```
+
+Gás do Povo com retirada:
+
+```text
+🛒 *NOVO PEDIDO – SITE*
+🔥 *GÁS DO POVO*
+*Produto:* 1x Gás P13 (recarga pelo benefício)
+*Nome:* Maria Souza
+*CPF:* 000.000.000-00
+*Recebimento:* Retirar na revenda (cliente levará o botijão vazio)
+⏳ Aguardando envio do código do benefício para o cliente.
+```
+
 Dimensões ideais: logo SVG com área visual próxima de 420×144; imagem hero PNG/WebP/SVG até 900×900; fachada 1200×800; fotos de produto quadradas, até 600×600; Open Graph 1200×630; favicon 32×32 e ícone Apple 180×180. Prefira WebP para fotos mantendo PNG como alternativa.
 
 ### Atualizar a localização no mapa

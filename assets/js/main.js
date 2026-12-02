@@ -23,7 +23,7 @@
     const badge = product.destaque ? '<span class="product-popular">MAIS PEDIDO</span>' : "";
     return `<article class="product-card${product.destaque ? " is-featured" : ""} reveal">
       <div class="product-image">${badge}<span class="product-tag">${escapeHtml(product.tag)}</span><picture><source srcset="${escapeHtml(product.webp)}" type="image/webp"><img src="${escapeHtml(product.img)}" width="600" height="600" loading="lazy" alt="${escapeHtml(product.nome)}"></picture></div>
-      <div class="product-content"><h3>${escapeHtml(product.nome)}</h3><p>${escapeHtml(product.desc)}</p><p class="delivery-note">${truckIcon}<span>Entrega rápida em ${escapeHtml(config.empresa.cidade)}</span></p><a class="btn btn--wa btn--full" data-event="whatsapp_click" data-wa data-message="${escapeHtml(message)}" href="${waLink(message)}"><svg viewBox="0 0 24 24" fill="currentColor" class="ico-sm" aria-hidden="true"><use href="#ico-whatsapp"/></svg>Pedir pelo WhatsApp</a></div>
+      <div class="product-content"><h3>${escapeHtml(product.nome)}</h3><p>${escapeHtml(product.desc)}</p><p class="delivery-note">${truckIcon}<span>Entrega rápida em ${escapeHtml(config.empresa.cidade)}</span></p><button class="btn btn--wa btn--full" data-pedido data-produto="${escapeHtml(product.id)}" type="button"><svg viewBox="0 0 24 24" fill="currentColor" class="ico-sm" aria-hidden="true"><use href="#ico-whatsapp"/></svg>Pedir pelo WhatsApp</button></div>
     </article>`;
   }).join("");
 
@@ -117,7 +117,7 @@
   menuButton.addEventListener("click", openMenu);
   closeButton.addEventListener("click", closeMenu);
   backdrop.addEventListener("click", closeMenu);
-  drawer.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+  drawer.querySelectorAll("a, button").forEach((link) => link.addEventListener("click", closeMenu));
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !backdrop.hidden) { closeMenu(); menuButton.focus(); } });
 
   if ("IntersectionObserver" in window) {
