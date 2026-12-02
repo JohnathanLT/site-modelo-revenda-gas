@@ -1,0 +1,128 @@
+(function () {
+  "use strict";
+  const config = window.SITE_CONFIG;
+  if (!config) return;
+
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+  const waLink = (message) => `https://wa.me/${config.empresa.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(message || config.empresa.mensagemPadrao)}`;
+  const telLink = () => `tel:${config.empresa.telefoneE164.replace(/\s/g, "")}`;
+  window.waLink = waLink;
+  window.telLink = telLink;
+
+  const getValue = (path) => path.split(".").reduce((value, key) => value && value[key], config);
+  document.querySelectorAll("[data-config]").forEach((node) => {
+    const value = getValue(node.dataset.config);
+    if (value != null) node.textContent = value;
+  });
+  document.querySelectorAll("[data-phone]").forEach((node) => { node.href = telLink(); });
+
+  const productGrid = document.getElementById("products-grid");
+  const truckIcon = '<svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>';
+  productGrid.innerHTML = config.produtos.map((product) => {
+    const message = `Olá! Vim pelo site e gostaria de pedir 1 ${product.nome}.`;
+    const badge = product.destaque ? '<span class="product-popular">MAIS PEDIDO</span>' : "";
+    return `<article class="product-card${product.destaque ? " is-featured" : ""} reveal">
+      <div class="product-image">${badge}<span class="product-tag">${escapeHtml(product.tag)}</span><picture><source srcset="${escapeHtml(product.webp)}" type="image/webp"><img src="${escapeHtml(product.img)}" width="600" height="600" loading="lazy" alt="${escapeHtml(product.nome)}"></picture></div>
+      <div class="product-content"><h3>${escapeHtml(product.nome)}</h3><p>${escapeHtml(product.desc)}</p><p class="delivery-note">${truckIcon}<span>Entrega rápida em ${escapeHtml(config.empresa.cidade)}</span></p><a class="btn btn--wa btn--full" data-event="whatsapp_click" data-wa data-message="${escapeHtml(message)}" href="${waLink(message)}"><svg viewBox="0 0 24 24" fill="currentColor" class="ico-sm" aria-hidden="true"><use href="#ico-whatsapp"/></svg>Pedir pelo WhatsApp</a></div>
+    </article>`;
+  }).join("");
+
+  document.querySelectorAll('[data-wa][data-message="default"]').forEach((link) => { link.href = waLink(config.empresa.mensagemPadrao); });
+  document.querySelectorAll("[data-wa]").forEach((link) => link.addEventListener("click", () => {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: "whatsapp_click", message: link.dataset.message || "default" });
+  }));
+  document.querySelectorAll("[data-phone]").forEach((link) => link.addEventListener("click", () => {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: "phone_click" });
+  }));
+
+  const hours = document.getElementById("hours-list");
+  hours.innerHTML = config.empresa.horarios.map(({ dias, horas: times }) => `<p>${escapeHtml(dias)}: <strong>${escapeHtml(times)}</strong></p>`).join("");
+  document.querySelector(".map-wrap iframe").src = config.empresa.mapaEmbed;
+  document.querySelector("[data-map-place]").href = config.empresa.mapaPlaceUrl;
+  document.querySelector("[data-map-route]").href = config.empresa.mapaRota;
+  document.querySelector("[data-credit]").href = config.creditos.url;
+  document.querySelector("[data-credit]").textContent = config.creditos.nome;
+  document.getElementById("current-year").textContent = new Date().getFullYear();
+
+  const url = config.empresa.siteUrl.replace(/\/?$/, "/");
+  document.title = `${config.empresa.nome} | Entrega de Gás e Água Mineral em ${config.empresa.cidade}`;
+  document.querySelector('link[rel="canonical"]').href = url;
+  const description = `${config.empresa.nome}: entrega rápida de gás e água mineral em ${config.empresa.cidade}. Peça pelo WhatsApp.`;
+  document.querySelector('meta[name="description"]').content = description;
+  document.querySelector('meta[property="og:title"]').content = document.title;
+  document.querySelector('meta[property="og:description"]').content = description;
+  document.querySelector('meta[property="og:image"]').content = new URL("assets/img/og-image.jpg", url).href;
+  document.querySelector('meta[name="twitter:title"]').content = document.title;
+  document.querySelector('meta[name="twitter:description"]').content = description;
+  document.querySelector('meta[name="twitter:image"]').content = new URL("assets/img/og-image.jpg", url).href;
+
+  const week = [["segunda", "Monday"], ["terça", "Tuesday"], ["quarta", "Wednesday"], ["quinta", "Thursday"], ["sexta", "Friday"], ["sábado", "Saturday"], ["domingo", "Sunday"]];
+  const jsonLd = {
+    "@context": "https://schema.org", "@type": "Store", name: config.empresa.nomeCompleto, telephone: config.empresa.telefoneE164,
+    address: { "@type": "PostalAddress", streetAddress: config.empresa.endereco, addressLocality: config.empresa.cidade, addressRegion: "GO", addressCountry: "BR" },
+    geo: { "@type": "GeoCoordinates", latitude: config.empresa.geo.lat, longitude: config.empresa.geo.lng }, hasMap: config.empresa.mapaPlaceUrl, url,
+    openingHoursSpecification: config.empresa.horarios.map(({ dias, horas: timeRange }) => {
+      const [opens, closes] = timeRange.split(/\s+às\s+/i);
+      const normalizedDays = dias.toLocaleLowerCase("pt-BR");
+      const matched = week.map(([label], index) => normalizedDays.includes(label) ? index : -1).filter((index) => index >= 0);
+      let dayOfWeek = matched.map((index) => week[index][1]);
+      if (normalizedDays.includes(" a ") && matched.length >= 2) {
+        dayOfWeek = [];
+        for (let index = matched[0]; ; index = (index + 1) % week.length) {
+          dayOfWeek.push(week[index][1]);
+          if (index === matched[matched.length - 1]) break;
+        }
+      }
+      return { "@type": "OpeningHoursSpecification", dayOfWeek, opens, closes };
+    })
+  };
+  document.getElementById("local-business-jsonld").textContent = JSON.stringify(jsonLd);
+
+  if (config.analytics.gtmId) {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(config.analytics.gtmId)}`;
+    document.head.append(script);
+  }
+
+  const header = document.getElementById("site-header");
+  const updateHeader = () => header.classList.toggle("scrolled", window.scrollY > 8);
+  updateHeader();
+  window.addEventListener("scroll", updateHeader, { passive: true });
+
+  const menuButton = document.getElementById("menu-btn");
+  const drawer = document.getElementById("mobile-drawer");
+  const backdrop = document.getElementById("drawer-backdrop");
+  const closeButton = document.getElementById("drawer-close");
+  const closeMenu = () => {
+    menuButton.setAttribute("aria-expanded", "false");
+    drawer.setAttribute("aria-hidden", "true");
+    drawer.inert = true;
+    drawer.classList.remove("is-open");
+    backdrop.hidden = true;
+  };
+  const openMenu = () => {
+    menuButton.setAttribute("aria-expanded", "true");
+    drawer.setAttribute("aria-hidden", "false");
+    drawer.inert = false;
+    drawer.classList.add("is-open");
+    backdrop.hidden = false;
+    closeButton.focus();
+  };
+  menuButton.addEventListener("click", openMenu);
+  closeButton.addEventListener("click", closeMenu);
+  backdrop.addEventListener("click", closeMenu);
+  drawer.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !backdrop.hidden) { closeMenu(); menuButton.focus(); } });
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries, activeObserver) => entries.forEach((entry) => {
+      if (entry.isIntersecting) { entry.target.classList.add("is-visible"); activeObserver.unobserve(entry.target); }
+    }), { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach((item) => observer.observe(item));
+  } else document.querySelectorAll(".reveal").forEach((item) => item.classList.add("is-visible"));
+}());
