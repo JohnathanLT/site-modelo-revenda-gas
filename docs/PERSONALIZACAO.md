@@ -34,6 +34,8 @@ pedido: {
 
 Troque `empresa.whatsapp` para o número comercial desejado, sempre com código do país e DDD, sem `+`, espaços ou pontuação. `produtoPadrao` escolhe o produto inicial dos botões que não vieram de um card; cada card informa seu próprio produto.
 
+Os links são centralizados na função `waLink()` em `assets/js/main.js` e usam o formato `https://api.whatsapp.com/send?phone={numero}&text={encodeURIComponent(mensagem)}`. A mensagem deve ser codificada uma única vez. O link estático “Só quero tirar uma dúvida” em `index.html` usa a mesma rota como fallback quando o JavaScript não carregar.
+
 Os meios de pagamento aparecem quando seu objeto tem `ativo: true`; defina `ativo: false` para ocultar uma opção. Para usar outro Pix, atualize `tipo`, `chave` (somente números), `chaveExibicao` (formatação mostrada ao cliente) e `favorecido`. O botão de cópia usa apenas os dígitos de `chave`. Para o Gás do Povo, `produtoId` define o produto elegível, `taxaEntrega` define a taxa exibida e enviada na mensagem, e `permiteRetirada` controla a opção de retirada. Defina `ativo: false` para remover essa opção para o cliente.
 
 As formas são Cartão (com Crédito/Débito), Dinheiro (com Sim/Não para troco), Pix e Gás do Povo. A taxa do Gás do Povo pode ser paga por Pix, Dinheiro ou Cartão e reutiliza as mesmas regras auxiliares. A chave Pix exibida e copiada vem do config e não fica escrita no HTML. `pedirLocalizacao` controla o botão de localização; `usarViaCep` liga ou desliga a busca do CEP. Quando ViaCEP falhar, o endereço pode ser preenchido manualmente.

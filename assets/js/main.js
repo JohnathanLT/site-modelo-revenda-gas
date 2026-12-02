@@ -4,7 +4,7 @@
   if (!config) return;
 
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
-  const waLink = (message) => `https://wa.me/${config.empresa.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(message || config.empresa.mensagemPadrao)}`;
+  const waLink = (message) => `https://api.whatsapp.com/send?phone=${config.empresa.whatsapp.replace(/\D/g, "")}&text=${encodeURIComponent(message || config.empresa.mensagemPadrao)}`;
   const telLink = () => `tel:${config.empresa.telefoneE164.replace(/\s/g, "")}`;
   window.waLink = waLink;
   window.telLink = telLink;
