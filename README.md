@@ -49,13 +49,15 @@ Troque `empresa.whatsapp` em `assets/js/config.js` para alterar o número de des
 
 O modal oferece Cartão (crédito ou débito), Dinheiro (com escolha sobre troco), Pix e Gás do Povo. No Pix, o cliente copia a chave e envia o comprovante na conversa. No Gás do Povo, o P13 é pré-selecionado, o CPF é validado e pode-se escolher entrega ou retirada. O CPF só entra na mensagem do WhatsApp; não é guardado no `localStorage` nem enviado ao `dataLayer`. A localização nunca é persistida. `pedirLocalizacao` controla o botão de localização, e `usarViaCep` liga ou desliga a consulta do CEP. “Usar outro endereço” apaga nome e endereço salvos.
 
+O endereço pede rua, bairro e cidade. “Número (opcional)” e “Quadra, Lote e Complemento” são campos alternativos: basta preencher um deles; se ambos ficarem vazios, o formulário avisa junto ao segundo campo. O `localStorage` salva os campos com os nomes `numero` e `quadraLoteComplemento`, além do restante do endereço, e continua lendo o antigo campo `complemento` para compatibilidade.
+
 Exemplo de mensagem enviada para cartão:
 
 ```text
 🛒 *NOVO PEDIDO – SITE*
 *Produto:* 1x Gás P13
 *Nome:* Maria Souza
-*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 *Referência:* portão azul
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
 *Pagamento:* Cartão de crédito (levar maquininha)
@@ -79,7 +81,7 @@ Gás do Povo com entrega:
 *Nome:* Maria Souza
 *CPF:* 000.000.000-00
 *Recebimento:* Entrega
-*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
 *Taxa de entrega:* R$ 20,00 – pagamento em Pix
 ⏳ Aguardando envio do código do benefício para o cliente.

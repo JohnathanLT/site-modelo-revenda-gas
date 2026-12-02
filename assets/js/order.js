@@ -17,12 +17,12 @@
   const quantityPlus = document.getElementById("quantity-plus");
   const quantityControl = document.querySelector(".quantity-control");
   const addressFields = [...form.querySelectorAll("[data-address-field]")];
-  const addressRequired = ["rua", "numero", "bairro", "cidade"].map((name) => form.elements.namedItem(name));
+  const addressRequired = ["rua", "bairro", "cidade"].map((name) => form.elements.namedItem(name));
   const nameInput = form.elements.namedItem("nome");
   const cepInput = form.elements.namedItem("cep");
   const streetInput = form.elements.namedItem("rua");
   const numberInput = form.elements.namedItem("numero");
-  const complementInput = form.elements.namedItem("complemento");
+  const complementInput = form.elements.namedItem("quadraLoteComplemento");
   const neighborhoodInput = form.elements.namedItem("bairro");
   const cityInput = form.elements.namedItem("cidade");
   const referenceInput = form.elements.namedItem("referencia");
@@ -34,6 +34,7 @@
   const pickupDirections = document.getElementById("pickup-directions");
   const confirmation = document.getElementById("order-confirmation");
   const confirmationLink = document.getElementById("order-confirm-open");
+  const orderToast = document.getElementById("order-toast");
   const storageKey = "aijPedidoEndereco";
   let quantity = 1;
   let selectedPayment = "";
@@ -45,6 +46,8 @@
   let pendingWhatsAppUrl = "";
   let pendingWhatsAppWindow = null;
   let confirmationTimer = null;
+  let toastTimer = null;
+  let deliveryAddressRequired = true;
 
   const active = (key) => paymentConfig[key]?.ativo !== false;
   const gasSettings = paymentConfig.gasDoPovo || {};
@@ -78,7 +81,7 @@
   };
   const currencyNumber = (value) => Number(toDigits(value) || 0) / 100;
   const money = (value) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const savedFields = [nameInput, cepInput, streetInput, numberInput, complementInput, neighborhoodInput, cityInput, referenceInput];
+  const savedFields = [nameInput, cepInput, streetInput, numberInput, neighborhoodInput, cityInput, referenceInput];
 
   productSelect.insertAdjacentHTML("beforeend", config.produtos.map((product) => `<option value="${escapeHtml(product.id)}">${escapeHtml(product.nome)}</option>`).join(""));
   if (!settings.pedirLocalizacao) locationField.hidden = true;
@@ -90,9 +93,12 @@
     const saved = readAddress();
     if (!saved || typeof saved !== "object") return;
     savedFields.forEach((field) => { if (typeof saved[field.name] === "string") field.value = saved[field.name]; });
+    if (typeof saved.quadraLoteComplemento === "string") complementInput.value = saved.quadraLoteComplemento;
+    else if (typeof saved.complemento === "string") complementInput.value = saved.complemento;
   };
   const saveAddress = () => {
     const address = Object.fromEntries(savedFields.map((field) => [field.name, field.value.trim()]));
+    address.quadraLoteComplemento = complementInput.value.trim();
     try { localStorage.setItem(storageKey, JSON.stringify(address)); } catch (_) { /* Armazenamento local pode estar indisponível. */ }
   };
   const clearErrors = () => {
@@ -101,6 +107,7 @@
     form.querySelectorAll('[aria-invalid="true"]').forEach((node) => node.removeAttribute("aria-invalid"));
   };
   const setAddressRequired = (required) => {
+    deliveryAddressRequired = required;
     addressFields.forEach((field) => { field.hidden = !required || (field === locationField && !settings.pedirLocalizacao); });
     addressRequired.forEach((field) => { field.required = required; });
     pickupInfo.hidden = required;
@@ -318,6 +325,8 @@
     if (pendingWhatsAppWindow && !pendingWhatsAppWindow.closed && pendingWhatsAppWindow.location.href === "about:blank") pendingWhatsAppWindow.close();
     pendingWhatsAppWindow = null;
     pendingWhatsAppUrl = "";
+    if (toastTimer) clearTimeout(toastTimer);
+    orderToast.hidden = true;
     locationUrl = "";
     locationStatus.textContent = "";
     lastCepLookup = "";
@@ -345,6 +354,12 @@
     modal.hidden = true;
     document.body.classList.remove("modal-open");
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+  };
+  const showOrderToast = () => {
+    if (toastTimer) clearTimeout(toastTimer);
+    orderToast.textContent = "Abrindo o WhatsApp…";
+    orderToast.hidden = false;
+    toastTimer = setTimeout(() => { orderToast.hidden = true; }, 3000);
   };
   document.addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-pedido]");
@@ -414,8 +429,19 @@
     event.preventDefault();
     try { localStorage.removeItem(storageKey); } catch (_) { /* Armazenamento local pode estar indisponível. */ }
     savedFields.forEach((field) => { field.value = ""; });
+    complementInput.value = "";
     lastCepLookup = "";
   });
+
+  const clearAddressEitherError = () => {
+    if (!numberInput.value.trim() && !complementInput.value.trim()) return;
+    const field = complementInput.closest(".order-field");
+    field.classList.remove("is-invalid");
+    field.querySelectorAll(".field-error").forEach((note) => note.remove());
+    complementInput.removeAttribute("aria-invalid");
+  };
+  numberInput.addEventListener("input", clearAddressEitherError);
+  complementInput.addEventListener("input", clearAddressEitherError);
 
   const addInvalid = (node, message = "Escolha uma opção para continuar.") => {
     if (!node) return null;
@@ -437,7 +463,11 @@
       wrapper.append(make("small", "field-error", "Preencha este campo para continuar."));
       firstInvalid ||= field;
     });
-    const paymentField = paymentOptions.closest(".payment-field");
+    if (deliveryAddressRequired && !numberInput.value.trim() && !complementInput.value.trim()) {
+      const complementField = complementInput.closest(".order-field");
+      complementInput.setAttribute("aria-invalid", "true");
+      firstInvalid ||= addInvalid(complementField, "Informe o número ou a quadra e o lote.");
+    }
     if (!selectedPayment) firstInvalid ||= addInvalid(paymentOptions, "Escolha uma forma de pagamento.");
     if (selectedPayment === "cartao" && !paymentState.card) firstInvalid ||= addInvalid(paymentDetails, "Escolha Crédito ou Débito.");
     if (selectedPayment === "dinheiro") {
@@ -468,7 +498,12 @@
     if (firstInvalid) { firstInvalid.focus(); firstInvalid.scrollIntoView({ block: "center", behavior: "smooth" }); return false; }
     return true;
   };
-  const addressLine = () => `${streetInput.value.trim()}, nº ${numberInput.value.trim()}${complementInput.value.trim() ? `, ${complementInput.value.trim()}` : ""} – ${neighborhoodInput.value.trim()}, ${cityInput.value.trim()}${cepInput.value.trim() ? `, ${cepInput.value.trim()}` : ""}`;
+  const addressLine = () => {
+    const parts = [streetInput.value.trim()];
+    if (numberInput.value.trim()) parts.push(`nº ${numberInput.value.trim()}`);
+    if (complementInput.value.trim()) parts.push(complementInput.value.trim());
+    return `${parts.join(", ")} – ${neighborhoodInput.value.trim()}, ${cityInput.value.trim()}`;
+  };
   const normalPaymentLine = () => {
     if (selectedPayment === "cartao") return `Cartão de ${paymentState.card.toLowerCase()} (levar maquininha)`;
     if (selectedPayment === "dinheiro") return paymentState.needsChange ? `Dinheiro – troco para ${paymentState.change}` : "Dinheiro – não precisa de troco";
@@ -547,6 +582,7 @@
       confirmationTimer = setTimeout(finishGasWhatsApp, 2000);
       return;
     }
+    showOrderToast();
     window.open(pendingWhatsAppUrl, "_blank", "noopener,noreferrer");
     closeModal();
   });

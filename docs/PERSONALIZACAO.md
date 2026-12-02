@@ -38,7 +38,7 @@ Os meios de pagamento aparecem quando seu objeto tem `ativo: true`; defina `ativ
 
 As formas são Cartão (com Crédito/Débito), Dinheiro (com Sim/Não para troco), Pix e Gás do Povo. A taxa do Gás do Povo pode ser paga por Pix, Dinheiro ou Cartão e reutiliza as mesmas regras auxiliares. A chave Pix exibida e copiada vem do config e não fica escrita no HTML. `pedirLocalizacao` controla o botão de localização; `usarViaCep` liga ou desliga a busca do CEP. Quando ViaCEP falhar, o endereço pode ser preenchido manualmente.
 
-O navegador pode lembrar nome e endereço no `localStorage`, dentro de tratamento de erro. “Usar outro endereço” remove os dados salvos. A localização e o CPF do Gás do Povo nunca são armazenados; o CPF só é incluído na mensagem do WhatsApp e não é enviado ao `dataLayer`. Campos obrigatórios, incluindo o dígito verificador do CPF, são validados antes de abrir o WhatsApp. No Gás do Povo, o código do benefício não é pedido no formulário: a revenda solicita o código na maquininha e a tela de confirmação orienta o cliente a aguardá-lo por SMS ou WhatsApp.
+O endereço usa os campos **Número (opcional)** e **Quadra, Lote e Complemento**; é necessário preencher ao menos um dos dois. Se ambos ficarem vazios, a validação mostra “Informe o número ou a quadra e o lote.” abaixo do campo Quadra, Lote e Complemento. O `localStorage` salva os valores nas chaves `numero` e `quadraLoteComplemento` (e aceita o antigo nome `complemento` ao restaurar endereços já salvos). O navegador também pode lembrar nome e restante do endereço, dentro de tratamento de erro. “Usar outro endereço” remove os dados salvos. A localização e o CPF do Gás do Povo nunca são armazenados; o CPF só é incluído na mensagem do WhatsApp e não é enviado ao `dataLayer`. Campos obrigatórios, incluindo o dígito verificador do CPF, são validados antes de abrir o WhatsApp. No Gás do Povo, o código do benefício não é pedido no formulário: a revenda solicita o código na maquininha e a tela de confirmação orienta o cliente a aguardá-lo por SMS ou WhatsApp. Essa tela aparece somente nesse pagamento; Cartão, Dinheiro e Pix abrem o WhatsApp diretamente e mostram brevemente “Abrindo o WhatsApp…”.
 
 Mensagem de exemplo para cartão:
 
@@ -46,7 +46,7 @@ Mensagem de exemplo para cartão:
 🛒 *NOVO PEDIDO – SITE*
 *Produto:* 1x Gás P13
 *Nome:* Maria Souza
-*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 *Referência:* portão azul
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
 *Pagamento:* Cartão de crédito (levar maquininha)
@@ -70,7 +70,7 @@ Gás do Povo com entrega:
 *Nome:* Maria Souza
 *CPF:* 000.000.000-00
 *Recebimento:* Entrega
-*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO, 74474-308
+*Endereço:* Rua RB 02-A, Qd 19 Lt 14, Casa 1 – Setor Recanto do Bosque, Goiânia - GO
 📍 *Localização:* https://maps.google.com/?q=-16.6037871,-49.3172511
 *Taxa de entrega:* R$ 20,00 – pagamento em Pix
 ⏳ Aguardando envio do código do benefício para o cliente.

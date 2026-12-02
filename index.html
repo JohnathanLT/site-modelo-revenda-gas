@@ -65,8 +65,8 @@
           <label class="order-field order-field-wide"><span>Nome</span><input id="order-name" name="nome" autocomplete="name" placeholder="Ex.: Maria Souza" required></label>
           <label class="order-field" data-address-field><span>CEP (opcional)</span><input id="order-cep" name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="Ex.: 74474-308"></label>
           <label class="order-field" data-address-field><span>Rua</span><input id="order-street" name="rua" autocomplete="address-line1" placeholder="Ex.: Rua RB 02-A" required></label>
-          <label class="order-field" data-address-field><span>Número / Quadra e Lote</span><input id="order-number" name="numero" placeholder="Ex.: Qd 19 Lt 14" required></label>
-          <label class="order-field" data-address-field><span>Complemento / Quadra e Lote</span><input id="order-complement" name="complemento" autocomplete="address-line2" placeholder="Ex.: Casa 1"></label>
+          <label class="order-field" data-address-field><span>Número (opcional)</span><input id="order-number" name="numero" inputmode="numeric" placeholder="Ex.: 113"></label>
+          <label class="order-field" data-address-field><span>Quadra, Lote e Complemento</span><input id="order-complement" name="quadraLoteComplemento" autocomplete="address-line2" placeholder="Ex.: Qd 19 Lt 14, Casa 1"></label>
           <label class="order-field" data-address-field><span>Bairro</span><input id="order-neighborhood" name="bairro" autocomplete="address-level3" placeholder="Ex.: Setor Recanto do Bosque" required></label>
           <label class="order-field" data-address-field><span>Cidade</span><input id="order-city" name="cidade" autocomplete="address-level2" placeholder="Ex.: Goiânia - GO" required></label>
           <label class="order-field order-field-wide" data-address-field><span>Ponto de referência (opcional)</span><input id="order-reference" name="referencia" placeholder="Ex.: portão azul"></label>
@@ -80,6 +80,7 @@
       <section class="order-confirmation" id="order-confirmation" aria-live="polite" hidden><h3>✅ Pedido enviado!</h3><p id="confirmation-message">Aguarde enquanto o código do Gás do Povo é enviado para você por SMS ou WhatsApp. Quando receber, informe o código ao atendente nesta conversa.</p><a class="btn btn--wa" id="order-confirm-open" href="#" target="_blank" rel="noopener">Abrir WhatsApp</a></section>
     </section>
   </div>
+  <div class="order-toast" id="order-toast" role="status" aria-live="polite" hidden></div>
   <button class="wa-float" data-pedido type="button" aria-label="Pedir pelo WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" class="ico-lg" aria-hidden="true"><use href="#ico-whatsapp"/></svg><span class="wa-tooltip" aria-hidden="true">Peça pelo WhatsApp</span></button>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/main.js" defer></script>

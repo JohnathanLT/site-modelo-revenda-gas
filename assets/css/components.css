@@ -17,6 +17,8 @@
 .btn { font-family: inherit; }
 .order-modal[hidden] { display: none; }
 .order-modal [hidden] { display: none !important; }
+.order-toast[hidden] { display: none !important; }
+.order-toast { position: fixed; z-index: 110; right: 1.25rem; bottom: 1.25rem; max-width: calc(100vw - 2.5rem); padding: .8rem 1.1rem; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: white; background: var(--aij-navy); box-shadow: 0 12px 32px rgba(3,13,32,.25); font-weight: 700; }
 .order-modal { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 1.25rem; background: rgba(3, 13, 32, .68); backdrop-filter: blur(5px); }
 .order-dialog { width: min(100%, 520px); max-height: min(92vh, 900px); overflow: auto; padding: clamp(1.1rem, 3vw, 2rem); color: var(--text); background: white; border: 1px solid rgba(255,255,255,.8); border-radius: 20px; box-shadow: 0 24px 80px rgba(3,13,32,.35); outline: none; overscroll-behavior: contain; }
 .order-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
