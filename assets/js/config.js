@@ -6,9 +6,9 @@ window.SITE_CONFIG = {
     cidade: "Goiânia",
     bairro: "Setor Exemplo",
     endereco: "Av. Exemplo, 123 - Setor Exemplo, Goiânia - GO, 74000-000",
-    telefoneExibicao: "(62) 90000-0000",
-    telefoneE164: "+5562900000000",
-    whatsapp: "5562900000000",
+    telefoneExibicao: "(62) 99396-6886",
+    telefoneE164: "+5562993966886",
+    whatsapp: "5562993966886",
     mensagemPadrao: "Olá! Vim pelo site e gostaria de fazer um pedido.",
     horarios: [
       { dias: "Segunda a sábado", horas: "07:30 às 20:30" },
