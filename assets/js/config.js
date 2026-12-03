@@ -9,7 +9,7 @@ window.SITE_CONFIG = {
     postalCode: "74594-099",
     telefoneExibicao: "(62) 99396-6886",
     telefoneE164: "+5562993966886",
-    whatsapp: "5562993966886",
+    whatsapp: "5562985885071",
     mensagemPadrao: "Olá! Vim pelo site e gostaria de fazer um pedido.",
     horarios: [
       { dias: "Segunda a sábado", horas: "07:30 às 20:30" },
