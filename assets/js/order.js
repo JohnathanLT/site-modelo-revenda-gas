@@ -361,7 +361,29 @@
     cpfInput.value = gasState.cpf || "";
     cpfInput.addEventListener("input", () => { gasState.cpf = formatCPF(cpfInput.value); cpfInput.value = gasState.cpf; cpfLabel.classList.remove("is-invalid"); });
     cpfLabel.append(cpfInput);
-    gasDetails.append(cpfLabel, make("p", "payment-assist receiving-required", "Como você quer receber? *"));
+    const consentLabel = make("label", "order-field order-field-wide privacy-consent");
+    const consentInput = document.createElement("input");
+    consentInput.type = "checkbox";
+    consentInput.required = true;
+    consentInput.checked = Boolean(gasState.privacyConsent);
+    consentInput.dataset.privacyConsent = "true";
+    consentInput.setAttribute("aria-label", "Aceite da Política de Privacidade");
+    consentInput.addEventListener("change", () => {
+      gasState.privacyConsent = consentInput.checked;
+      consentLabel.classList.remove("is-invalid");
+      consentInput.removeAttribute("aria-invalid");
+      consentLabel.querySelector(".field-error")?.remove();
+    });
+    const consentText = document.createElement("span");
+    consentText.append(document.createTextNode(`Estou ciente de que meu CPF e meus dados de entrega serão armazenados pela ${config.empresa.nomeCompleto || config.empresa.nome} para realizar e registrar esta compra, conforme a `));
+    const privacyLink = document.createElement("a");
+    privacyLink.href = config.empresa.politicaPrivacidadeUrl || "https://bot.aijsistem.com.br/privacidade";
+    privacyLink.target = "_blank";
+    privacyLink.rel = "noopener noreferrer";
+    privacyLink.textContent = "Política de Privacidade";
+    consentText.append(privacyLink, document.createTextNode("."));
+    consentLabel.append(consentInput, consentText);
+    gasDetails.append(cpfLabel, consentLabel, make("p", "payment-assist receiving-required", "Como você quer receber? *"));
     const receiving = make("div", "choice-pills gas-receiving");
     const receivingChoices = [{ value: "entrega", label: `Entrega (+ ${money(gasSettings.taxaEntrega || 0)})` }];
     if (gasSettings.permiteRetirada !== false) receivingChoices.push({ value: "retirada", label: "Retirar na revenda" });
@@ -637,6 +659,11 @@
       if (!cpf || !cpfIsValid(cpf.value)) {
         if (cpf) { cpf.setAttribute("aria-invalid", "true"); firstInvalid ||= addInvalid(cpf.closest(".order-field"), "CPF inválido. Confira os dígitos."); }
       }
+      const privacyConsent = gasDetails.querySelector("[data-privacy-consent]");
+      if (!privacyConsent?.checked) {
+        if (privacyConsent) privacyConsent.setAttribute("aria-invalid", "true");
+        firstInvalid ||= addInvalid(privacyConsent?.closest(".privacy-consent"), "Marque o aceite da Política de Privacidade para continuar.");
+      }
       if (!gasState.receiving) firstInvalid ||= addInvalid(gasDetails.querySelector(".gas-receiving"), "Escolha entrega ou retirada.");
       const remainingItems = Math.max(0, cartTotal() - 1);
       if (remainingItems > 0) {
@@ -698,7 +725,7 @@
       const groups = [
         [`${EMOJI.pedido} *NOVO PEDIDO – SITE*`, `${EMOJI.gasDoPovo} *GÁS DO POVO*`, `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`],
         [`${EMOJI.produto} *Itens:*`, ...itemMessageLines(true)],
-        [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.cpf} *CPF:* ${gasState.cpf}`],
+        [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.cpf} *CPF:* ${gasState.cpf}`, "✅ Ciente da Política de Privacidade (v1)"],
         [delivery ? `${EMOJI.entrega} *Recebimento:* Entrega` : `${EMOJI.retirada} *Recebimento:* Retirar na revenda – cliente levará o botijão vazio`, delivery ? `${EMOJI.endereco} *Endereço:* ${addressLine()}` : "", delivery && referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", delivery && locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
         [remainingItems > 0 ? `${EMOJI[gasState.itemsMethod] || ""} *Demais itens:* ${normalPaymentLine(gasState.itemsMethod, gasState.itemsPaymentState || {})}` : ""],
         [delivery ? (feeWithItems ? `${EMOJI.taxa} *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – junto com os demais itens` : gasFeeLine()) : ""],

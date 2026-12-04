@@ -30,6 +30,10 @@
 .order-field { display: grid; min-width: 0; gap: .35rem; align-content: start; margin: 0; padding: 0; border: 0; font-size: .9rem; font-weight: 700; }
 .order-field > span, .payment-field legend { color: var(--aij-navy); font-size: .9rem; font-weight: 750; }
 .order-field-wide { grid-column: 1 / -1; }
+.order-field.privacy-consent { display: flex; align-items: flex-start; gap: .75rem; padding: .85rem; border: 1px solid #cbd5e1; border-radius: 12px; background: var(--bg-soft); font-size: .9rem; font-weight: 500; line-height: 1.5; }
+.order-field.privacy-consent input { width: 20px; min-width: 20px; min-height: 20px; margin: .2rem 0 0; padding: 0; accent-color: var(--aij-red); }
+.privacy-consent a { color: var(--aij-navy); text-decoration: underline; text-underline-offset: 2px; }
+.privacy-consent.is-invalid { border-color: #c62828; box-shadow: 0 0 0 2px rgba(198,40,40,.12); }
 .order-field input, .order-field select, .order-field textarea { width: 100%; min-height: 48px; padding: .7rem .85rem; border: 1px solid #cbd5e1; border-radius: 11px; outline: none; color: var(--text); background-color: white; font: inherit; font-size: 1rem; line-height: 1.35; }
 .order-field textarea { min-height: 88px; resize: vertical; }
 .order-field input:focus, .order-field select:focus, .order-field textarea:focus { border-color: var(--aij-navy-2); box-shadow: 0 0 0 3px rgba(19,41,75,.13); }
