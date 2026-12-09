@@ -2,7 +2,7 @@
   "use strict";
   const config = window.SITE_CONFIG;
   if (!config) return;
-  const EMOJI = Object.freeze({ pedido: "🛒", pedidoNumero: "🧾", produto: "📦", nome: "👤", endereco: "🏠", referencia: "📌", localizacao: "📍", cartao: "💳", dinheiro: "💵", pix: "⚡", gasDoPovo: "🔥", cpf: "🆔", entrega: "🚚", retirada: "🏪", observacoes: "📝", aguardando: "⏳" });
+  const EMOJI = Object.freeze({ pedido: "🛒", produto: "📦", nome: "👤", endereco: "🏠", referencia: "📌", localizacao: "📍", cartao: "💳", dinheiro: "💵", pix: "⚡", gasDoPovo: "🔥", cpf: "🆔", entrega: "🚚", retirada: "🏪", observacoes: "📝", aguardando: "⏳" });
   window.EMOJI = EMOJI;
 
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -20,14 +20,45 @@
 
   const productGrid = document.getElementById("products-grid");
   const truckIcon = '<svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>';
-  productGrid.innerHTML = config.produtos.map((product) => {
-    const message = `Olá! Vim pelo site e gostaria de pedir 1 ${product.nome}.`;
+  const priceLabel = (product) => product.preco == null ? "Consulte" : Number(product.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const renderProducts = (products) => {
+  productGrid.innerHTML = products.map((product) => {
     const badge = product.destaque ? '<span class="product-popular">MAIS PEDIDO</span>' : "";
     return `<article class="product-card${product.destaque ? " is-featured" : ""} reveal">
       <div class="product-image">${badge}<span class="product-tag">${escapeHtml(product.tag)}</span><picture><source srcset="${escapeHtml(product.webp)}" type="image/webp"><img src="${escapeHtml(product.img)}" width="600" height="600" loading="lazy" alt="${escapeHtml(product.nome)}"></picture></div>
-      <div class="product-content"><h3>${escapeHtml(product.nome)}</h3><p>${escapeHtml(product.desc)}</p><p class="delivery-note">${truckIcon}<span>Entrega rápida em ${escapeHtml(config.empresa.cidade)}</span></p><p class="product-cart-status" data-product-status="${escapeHtml(product.id)}" hidden></p><button class="btn btn--wa btn--full" data-pedido data-produto="${escapeHtml(product.id)}" type="button"><svg viewBox="0 0 24 24" fill="currentColor" class="ico-sm" aria-hidden="true"><use href="#ico-whatsapp"/></svg>Pedir pelo WhatsApp</button></div>
+      <div class="product-content"><h3>${escapeHtml(product.nome)}</h3><p class="product-price">${escapeHtml(priceLabel(product))}</p><p>${escapeHtml(product.desc)}</p><p class="delivery-note">${truckIcon}<span>Entrega rápida em ${escapeHtml(config.empresa.cidade)}</span></p><p class="product-cart-status" data-product-status="${escapeHtml(product.id)}" hidden></p><button class="btn btn--wa btn--full" data-pedido data-produto="${escapeHtml(product.id)}" type="button"><svg viewBox="0 0 24 24" fill="currentColor" class="ico-sm" aria-hidden="true"><use href="#ico-whatsapp"/></svg>Pedir pelo WhatsApp</button></div>
     </article>`;
   }).join("");
+  };
+  renderProducts(config.produtos.map((product) => ({ ...product, preco: null })));
+  const catalogController = new AbortController();
+  const catalogTimeout = new Promise((resolve) => window.setTimeout(() => { catalogController.abort(); resolve(null); }, 4000));
+  const catalogRequest = config.catalogoApi ? fetch(config.catalogoApi, { mode: "cors", signal: catalogController.signal }).then((response) => response.ok ? response.json() : null).catch(() => null) : Promise.resolve(null);
+  window.SITE_CATALOG_PROMISE = Promise.race([catalogRequest, catalogTimeout]).then((payload) => {
+    const rows = Array.isArray(payload?.products) ? payload.products : Array.isArray(payload?.produtos) ? payload.produtos : Array.isArray(payload?.catalog?.products) ? payload.catalog.products : null;
+    const products = rows ? config.produtos.map((product) => {
+      const row = rows.find((item) => String(item.site_product_id ?? item.siteProductId ?? item.id_site ?? item.id) === String(product.id));
+      if (!row) return null;
+      const isActive = row.active ?? row.ativo ?? row.is_active ?? true;
+      return { ...product, preco: row.price ?? row.preco ?? row.price_brl ?? row.unit_price ?? null, ativo: ![false, 0, "0", "false"].includes(isActive) };
+    }).filter((product) => product && product.ativo !== false) : config.produtos.map((product) => ({ ...product, preco: null }));
+    window.SITE_PRODUCTS = products;
+    window.SITE_CATALOG = payload || null;
+    renderProducts(products);
+    document.querySelectorAll("[data-privacy-link]").forEach((link) => { link.href = config.privacidadeUrl || config.empresa.politicaPrivacidadeUrl; });
+    return { products, payload };
+  });
+  document.querySelectorAll("[data-privacy-link]").forEach((link) => { link.href = config.privacidadeUrl || config.empresa.politicaPrivacidadeUrl; });
+  const footerContact = document.querySelector(".footer-contact");
+  if (footerContact && !footerContact.querySelector("[data-privacy-link]")) {
+    const privacyLink = document.createElement("a");
+    privacyLink.dataset.privacyLink = "";
+    privacyLink.href = config.privacidadeUrl || config.empresa.politicaPrivacidadeUrl;
+    privacyLink.target = "_blank";
+    privacyLink.rel = "noopener noreferrer";
+    privacyLink.textContent = "Política de privacidade";
+    footerContact.append(document.createElement("br"), privacyLink);
+  }
 
   document.querySelectorAll('[data-wa][data-message="default"]').forEach((link) => { link.href = waLink(config.empresa.mensagemPadrao); });
   document.querySelectorAll("[data-wa]").forEach((link) => link.addEventListener("click", () => {

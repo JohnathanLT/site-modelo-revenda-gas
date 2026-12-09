@@ -1,4 +1,7 @@
 window.SITE_CONFIG = {
+  catalogoApi: "https://bot.aijsistem.com.br/api/public/catalog?tenant=aij-demo",
+  privacidadeUrl: "https://bot.aijsistem.com.br/privacidade?tenant=aij-demo",
+  politicaVersao: "2026-12-v1",
   empresa: {
     nome: "Gás Modelo",
     nomeCompleto: "Gás Modelo Revenda Autorizada",
@@ -10,7 +13,7 @@ window.SITE_CONFIG = {
     telefoneExibicao: "(62) 99396-6886",
     telefoneE164: "+5562993966886",
     whatsapp: "5562985885071",
-    politicaPrivacidadeUrl: "https://bot.aijsistem.com.br/privacidade",
+    politicaPrivacidadeUrl: "https://bot.aijsistem.com.br/privacidade?tenant=aij-demo",
     mensagemPadrao: "Olá! Vim pelo site e gostaria de fazer um pedido.",
     horarios: [
       { dias: "Segunda a sábado", horas: "07:30 às 20:30" },

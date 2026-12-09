@@ -33,17 +33,16 @@
   const confirmation = document.getElementById("order-confirmation");
   const confirmationLink = document.getElementById("order-confirm-open");
   const confirmationNumber = document.getElementById("confirmation-order-number");
-  const historyPanel = document.getElementById("order-history");
-  const historyList = document.getElementById("order-history-list");
-  const historyLink = document.getElementById("show-order-history");
-  const historyBack = document.getElementById("order-history-back");
-  const historyClear = document.getElementById("clear-order-history");
   const orderToast = document.getElementById("order-toast");
-  const storageKey = "aijPedidoEndereco";
-  const historyStorageKey = "aijHistoricoPedidos";
+  const privacyCheckbox = document.getElementById("order-privacy-consent");
+  const submitButton = document.getElementById("order-submit");
+  const privacyHint = document.getElementById("privacy-hint");
+  const deliveryEstimate = document.getElementById("delivery-estimate");
+  const urgentCheckbox = document.getElementById("order-urgent");
   const orderAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   const maxPerItem = Math.max(1, Number(settings.maxPorItem) || 10);
-  const cartItems = Object.fromEntries(config.produtos.map((product) => [product.id, 0]));
+  let products = config.produtos;
+  const cartItems = Object.fromEntries(products.map((product) => [product.id, 0]));
   let selectedPayment = "";
   let paymentState = {};
   let gasState = {};
@@ -54,6 +53,36 @@
   let toastTimer = null;
   let deliveryAddressRequired = true;
   let currentOrderId = "";
+  let catalogData = window.SITE_CATALOG || null;
+  const refreshSubmitState = () => {
+    submitButton.disabled = !privacyCheckbox.checked;
+    submitButton.title = privacyCheckbox.checked ? "" : "Aceite a política para continuar";
+    privacyHint.hidden = privacyCheckbox.checked;
+  };
+  privacyCheckbox.addEventListener("change", refreshSubmitState);
+  refreshSubmitState();
+  const renderDeliveryEstimate = () => {
+    const delivery = catalogData?.delivery || catalogData?.entrega || {};
+    const type = delivery.type || delivery.tipo || delivery.mode || delivery.fee_type || delivery.kind || "";
+    if (type === "fixa" || type === "fixed") deliveryEstimate.textContent = `Taxa de entrega: ${money(delivery.fee ?? delivery.taxa ?? delivery.fixed_fee ?? 0)}`;
+    else if (type === "bairro" || type === "neighborhood") {
+      const entries = delivery.neighborhoods || delivery.bairros || delivery.zones || [];
+      const found = entries.find((entry) => String(typeof entry === "string" ? entry : entry.name ?? entry.nome).trim().toLocaleLowerCase("pt-BR") === neighborhoodInput.value.trim().toLocaleLowerCase("pt-BR"));
+      if (!neighborhoodInput.value.trim()) deliveryEstimate.textContent = "Informe o bairro para consultar a taxa de entrega.";
+      else if (found) deliveryEstimate.textContent = `Taxa de entrega: ${money(typeof found === "string" ? delivery.fee ?? 0 : found.fee ?? found.taxa ?? 0)}`;
+      else deliveryEstimate.textContent = "⚠ Bairro fora da nossa área. Vamos confirmar pelo WhatsApp se conseguimos atender.";
+    } else if (type === "distancia" || type === "distance") deliveryEstimate.textContent = "Taxa calculada pelo atendente conforme a distância";
+    else if (type === "sem_taxa" || type === "free") deliveryEstimate.textContent = "Entrega grátis";
+    else deliveryEstimate.textContent = "";
+  };
+  neighborhoodInput.addEventListener("input", () => { renderDeliveryEstimate(); renderCart(); });
+  const renderStoreStatus = () => {
+    dialog.querySelector(".catalog-store-status")?.remove();
+    const store = catalogData?.store || catalogData?.loja || catalogData?.business || {};
+    const isOpen = store.open ?? store.aberto ?? store.is_open ?? catalogData?.open ?? catalogData?.aberto ?? catalogData?.is_open;
+    if ([false, 0, "0", "false", "closed", "fechada", "fechado"].includes(typeof isOpen === "string" ? isOpen.toLocaleLowerCase("pt-BR") : isOpen)) dialog.querySelector(".order-modal-header").after(make("p", "catalog-store-status", "Estamos fechados agora. Seu pedido será confirmado quando abrirmos (seg. 07:30)."));
+  };
+  window.SITE_CATALOG_PROMISE?.then(({ payload }) => { catalogData = payload; renderDeliveryEstimate(); renderStoreStatus(); renderCart(); });
 
   const active = (key) => paymentConfig[key]?.ativo !== false;
   const gasSettings = paymentConfig.gasDoPovo || {};
@@ -87,57 +116,18 @@
   };
   const currencyNumber = (value) => Number(toDigits(value) || 0) / 100;
   const money = (value) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const localDateTime = (date) => `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getFullYear()).slice(-2)} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  const readOrderHistory = () => {
-    try {
-      const entries = JSON.parse(localStorage.getItem(historyStorageKey) || "[]");
-      return Array.isArray(entries) ? entries.filter((entry) => entry && typeof entry.numero === "string").slice(0, 5).map((entry) => ({
-        numero: entry.numero,
-        dataHora: typeof entry.dataHora === "string" ? entry.dataHora : "",
-        itens: typeof entry.itens === "string" ? entry.itens : `${Number(entry.quantidade) || 1}x ${typeof entry.produto === "string" ? entry.produto : "Produto"}`,
-        pagamento: typeof entry.pagamento === "string" ? entry.pagamento : ""
-      })) : [];
-    } catch (_) { return []; }
-  };
-  const generateOrderId = () => {
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, "0");
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const year = String(now.getFullYear()).slice(-2);
-    const hour = String(now.getHours()).padStart(2, "0");
-    const minute = String(now.getMinutes()).padStart(2, "0");
+  const generateReference = () => {
     const random = new Uint8Array(3);
     const cryptoApi = window.crypto || window.msCrypto;
-    if (!cryptoApi?.getRandomValues) throw new Error("Não foi possível gerar um número seguro para o pedido.");
-    let candidate;
-    const previous = new Set(readOrderHistory().map((entry) => entry.numero));
-    do {
-      cryptoApi.getRandomValues(random);
-      const suffix = [...random].map((byte) => orderAlphabet[byte % orderAlphabet.length]).join("");
-      candidate = `PED-${day}${month}${year}-${hour}${minute}-${suffix}`;
-    } while (previous.has(candidate) || candidate === currentOrderId);
-    return candidate;
+    if (!cryptoApi?.getRandomValues) throw new Error("Não foi possível gerar uma referência segura.");
+    cryptoApi.getRandomValues(random);
+    return [...random].map((byte) => orderAlphabet[byte % orderAlphabet.length]).join("");
   };
-  const saveOrderHistory = (record) => {
-    const safeRecord = { numero: record.numero, dataHora: record.dataHora, itens: record.itens, pagamento: record.pagamento };
-    try { localStorage.setItem(historyStorageKey, JSON.stringify([safeRecord, ...readOrderHistory()].slice(0, 5))); } catch (_) { /* Histórico opcional, sem interromper o pedido. */ }
-  };
-  const renderOrderHistory = () => {
-    historyList.replaceChildren();
-    const entries = readOrderHistory();
-    if (!entries.length) historyList.append(make("li", "order-history-empty", "Nenhum pedido salvo neste aparelho."));
-    entries.forEach((entry) => {
-      const item = make("li", "order-history-item");
-      item.append(make("strong", "", entry.numero), make("span", "", `${entry.dataHora} · ${entry.itens} · ${entry.pagamento}`));
-      historyList.append(item);
-    });
-  };
-  const savedFields = [nameInput, cepInput, streetInput, numberInput, neighborhoodInput, cityInput, referenceInput];
 
   const cartTotal = () => Object.values(cartItems).reduce((sum, qty) => sum + qty, 0);
   const renderCart = () => {
     orderItemsList.replaceChildren();
-    config.produtos.forEach((product) => {
+    products.forEach((product) => {
       const qty = cartItems[product.id] || 0;
       const row = make("div", `order-item-row${qty > 0 ? " is-selected" : ""}`);
       const image = document.createElement("img");
@@ -148,6 +138,8 @@
       image.loading = "lazy";
       const meta = make("span", "order-item-meta");
       meta.append(make("strong", "", product.nome), make("small", "", product.tag));
+      if (product.preco == null) meta.append(make("small", "", "Consulte"));
+      else meta.append(make("small", "", money(product.preco)));
       const control = make("span", "order-item-quantity");
       const benefitMinimum = selectedPayment === "gasDoPovo" && product.id === (gasSettings.produtoId || "p13") ? 1 : 0;
       const minus = make("button", "", "−");
@@ -170,7 +162,14 @@
       orderItemsList.append(row);
     });
     const total = cartTotal();
-    orderItemsSummary.textContent = total ? `${total} ${total === 1 ? "item" : "itens"} no pedido` : "Escolha pelo menos 1 item";
+    const hasUnknownPrice = cartEntries().some((item) => item.preco == null);
+    const subtotal = cartEntries().reduce((sum, item) => {
+      const benefitQty = selectedPayment === "gasDoPovo" && item.id === (gasSettings.produtoId || "p13") ? 1 : 0;
+      return sum + (item.preco == null ? 0 : Number(item.preco) * Math.max(0, item.qtd - benefitQty));
+    }, 0);
+    orderItemsSummary.textContent = total
+      ? `${total} ${total === 1 ? "item" : "itens"} no pedido · Subtotal: ${hasUnknownPrice ? "consulte" : money(subtotal)} · Total estimado: ${hasUnknownPrice ? "consulte" : deliveryFeeValue() == null ? "a confirmar" : money(subtotal + deliveryFeeValue())}`
+      : "Escolha pelo menos 1 item";
     orderItemsSummary.classList.toggle("is-empty", total === 0);
     document.querySelectorAll("[data-cart-badge]").forEach((badge) => {
       badge.textContent = String(total);
@@ -189,29 +188,20 @@
     renderCart();
     if (selectedPayment === "gasDoPovo") renderGasDetails();
   };
-  const cartEntries = () => config.produtos.filter((product) => cartItems[product.id] > 0).map((product) => ({ id: product.id, qtd: cartItems[product.id], nome: product.nome }));
-  const formatCartHistory = () => cartEntries().map((item) => `${item.qtd}x ${item.nome}`).join(", ");
+  const cartEntries = () => products.filter((product) => cartItems[product.id] > 0).map((product) => ({ id: product.id, qtd: cartItems[product.id], nome: product.nome, preco: product.preco }));
   orderItemsList.addEventListener("click", (event) => {
     const button = event.target.closest("[data-cart-product]");
     if (button) setCartQuantity(button.dataset.cartProduct, cartItems[button.dataset.cartProduct] + Number(button.dataset.cartDelta));
   });
   if (!settings.pedirLocalizacao) locationField.hidden = true;
 
-  const readAddress = () => {
-    try { return JSON.parse(localStorage.getItem(storageKey) || "null"); } catch (_) { return null; }
+  const updateProductsFromCatalog = ({ products: available }) => {
+    products = available;
+    Object.keys(cartItems).forEach((id) => { if (!products.some((product) => product.id === id)) delete cartItems[id]; });
+    products.forEach((product) => { if (!(product.id in cartItems)) cartItems[product.id] = 0; });
+    renderCart();
   };
-  const restoreAddress = () => {
-    const saved = readAddress();
-    if (!saved || typeof saved !== "object") return;
-    savedFields.forEach((field) => { if (typeof saved[field.name] === "string") field.value = saved[field.name]; });
-    if (typeof saved.quadraLoteComplemento === "string") complementInput.value = saved.quadraLoteComplemento;
-    else if (typeof saved.complemento === "string") complementInput.value = saved.complemento;
-  };
-  const saveAddress = () => {
-    const address = Object.fromEntries(savedFields.map((field) => [field.name, field.value.trim()]));
-    address.quadraLoteComplemento = complementInput.value.trim();
-    try { localStorage.setItem(storageKey, JSON.stringify(address)); } catch (_) { /* Armazenamento local pode estar indisponível. */ }
-  };
+  window.SITE_CATALOG_PROMISE?.then(updateProductsFromCatalog);
   const clearErrors = () => {
     form.querySelectorAll(".is-invalid").forEach((node) => node.classList.remove("is-invalid"));
     form.querySelectorAll(".field-error").forEach((node) => node.remove());
@@ -266,7 +256,7 @@
       }
     });
     copyRow.append(copyButton, status);
-    box.append(heading, key, beneficiary, copyRow, make("p", "field-note", "Após o pagamento, envie o comprovante nesta conversa do WhatsApp."), make("p", "field-note", "Informe o número do pedido ao enviar o comprovante."));
+    box.append(heading, key, beneficiary, copyRow, make("p", "field-note", "Após o pagamento, envie o comprovante nesta conversa do WhatsApp."));
     container.append(box);
   };
   const renderMethodExtras = (container, method, state) => {
@@ -361,31 +351,10 @@
     cpfInput.value = gasState.cpf || "";
     cpfInput.addEventListener("input", () => { gasState.cpf = formatCPF(cpfInput.value); cpfInput.value = gasState.cpf; cpfLabel.classList.remove("is-invalid"); });
     cpfLabel.append(cpfInput);
-    const consentLabel = make("label", "order-field order-field-wide privacy-consent");
-    const consentInput = document.createElement("input");
-    consentInput.type = "checkbox";
-    consentInput.required = true;
-    consentInput.checked = Boolean(gasState.privacyConsent);
-    consentInput.dataset.privacyConsent = "true";
-    consentInput.setAttribute("aria-label", "Aceite da Política de Privacidade");
-    consentInput.addEventListener("change", () => {
-      gasState.privacyConsent = consentInput.checked;
-      consentLabel.classList.remove("is-invalid");
-      consentInput.removeAttribute("aria-invalid");
-      consentLabel.querySelector(".field-error")?.remove();
-    });
-    const consentText = document.createElement("span");
-    consentText.append(document.createTextNode(`Estou ciente de que meu CPF e meus dados de entrega serão armazenados pela ${config.empresa.nomeCompleto || config.empresa.nome} para realizar e registrar esta compra, conforme a `));
-    const privacyLink = document.createElement("a");
-    privacyLink.href = config.empresa.politicaPrivacidadeUrl || "https://bot.aijsistem.com.br/privacidade";
-    privacyLink.target = "_blank";
-    privacyLink.rel = "noopener noreferrer";
-    privacyLink.textContent = "Política de Privacidade";
-    consentText.append(privacyLink, document.createTextNode("."));
-    consentLabel.append(consentInput, consentText);
-    gasDetails.append(cpfLabel, consentLabel, make("p", "payment-assist receiving-required", "Como você quer receber? *"));
+    gasDetails.append(cpfLabel, make("p", "field-note", "Seus dados são usados somente para esta venda e para o programa."), make("p", "payment-assist receiving-required", "Como você quer receber? *"));
     const receiving = make("div", "choice-pills gas-receiving");
-    const receivingChoices = [{ value: "entrega", label: `Entrega (+ ${money(gasSettings.taxaEntrega || 0)})` }];
+    const deliveryFeeText = deliveryFeeValue() == null ? "a confirmar" : money(deliveryFeeValue());
+    const receivingChoices = [{ value: "entrega", label: `Entrega (+ ${deliveryFeeText})` }];
     if (gasSettings.permiteRetirada !== false) receivingChoices.push({ value: "retirada", label: "Retirar na revenda" });
     makePills(receiving, receivingChoices, gasState.receiving, (value) => {
       gasState.receiving = value;
@@ -436,7 +405,7 @@
         gasDetails.append(payFeeLabel);
       }
       const feeWithItems = remainingItems > 0 && gasState.itemsMethod && gasState.payFeeWithItems !== false;
-      gasDetails.append(make("p", "delivery-fee-note", feeWithItems ? `Taxa de entrega: ${money(gasSettings.taxaEntrega || 0)} (junto com os demais itens)` : `Taxa de entrega: ${money(gasSettings.taxaEntrega || 0)} (paga à parte)`));
+      gasDetails.append(make("p", "delivery-fee-note", `Taxa estimada: ${deliveryFeeText}${feeWithItems ? " (junto com os demais itens)" : " (paga à parte)"}`));
       if (feeWithItems) return;
       gasDetails.append(make("p", "payment-assist", "Como vai pagar a taxa de entrega?"));
       const feeChoices = make("div", "choice-pills fee-payment-choices");
@@ -482,8 +451,9 @@
     lastCepLookup = "";
     form.hidden = false;
     confirmation.hidden = true;
-    historyPanel.hidden = true;
     form.reset();
+    refreshSubmitState();
+    urgentCheckbox.checked = false;
     clearErrors();
     selectedPayment = "";
     paymentState = {};
@@ -492,15 +462,16 @@
     if (cardProductId && Object.prototype.hasOwnProperty.call(cartItems, cardProductId)) {
       cartItems[cardProductId] = cartTotal() === 0 ? 1 : Math.min(maxPerItem, cartItems[cardProductId] + 1);
     } else if (cartTotal() === 0) {
-      const defaultProductId = Object.prototype.hasOwnProperty.call(cartItems, settings.produtoPadrao) ? settings.produtoPadrao : config.produtos[0]?.id;
+      const defaultProductId = Object.prototype.hasOwnProperty.call(cartItems, settings.produtoPadrao) ? settings.produtoPadrao : products[0]?.id;
       if (defaultProductId) cartItems[defaultProductId] = 1;
     }
     document.getElementById("number-move-status").textContent = "";
     renderCart();
     setAddressRequired(true);
-    restoreAddress();
     renderPaymentChoices();
     renderPaymentDetails();
+    renderDeliveryEstimate();
+    renderStoreStatus();
     modal.hidden = false;
     document.body.classList.add("modal-open");
     window.requestAnimationFrame(() => nameInput.focus());
@@ -512,7 +483,7 @@
   };
   const showOrderToast = (orderId) => {
     if (toastTimer) clearTimeout(toastTimer);
-    orderToast.textContent = `Pedido ${orderId} — abrindo o WhatsApp…`;
+    orderToast.textContent = `Ref. ${orderId} — abrindo o WhatsApp…`;
     orderToast.hidden = false;
     toastTimer = setTimeout(() => { orderToast.hidden = true; }, 5000);
   };
@@ -521,20 +492,6 @@
     if (trigger) openModal(trigger);
   });
   document.getElementById("order-close").addEventListener("click", closeModal);
-  historyLink.addEventListener("click", (event) => {
-    event.preventDefault();
-    renderOrderHistory();
-    form.hidden = true;
-    confirmation.hidden = true;
-    historyPanel.hidden = false;
-    historyBack.focus();
-  });
-  historyBack.addEventListener("click", () => { historyPanel.hidden = true; form.hidden = false; historyLink.focus(); });
-  historyClear.addEventListener("click", () => {
-    try { localStorage.removeItem(historyStorageKey); } catch (_) { /* Histórico opcional, sem interromper o pedido. */ }
-    renderOrderHistory();
-    historyClear.focus();
-  });
   modal.addEventListener("click", (event) => { if (event.target === modal) closeModal(); });
   document.addEventListener("keydown", (event) => {
     if (modal.hidden) return;
@@ -582,13 +539,6 @@
     }, { enableHighAccuracy: true, timeout: 10000 });
   });
 
-  document.getElementById("clear-saved-address").addEventListener("click", (event) => {
-    event.preventDefault();
-    try { localStorage.removeItem(storageKey); } catch (_) { /* Armazenamento local pode estar indisponível. */ }
-    savedFields.forEach((field) => { field.value = ""; });
-    complementInput.value = "";
-    lastCepLookup = "";
-  });
 
   const clearAddressEitherError = () => {
     if (!numberInput.value.trim() && !complementInput.value.trim()) return;
@@ -654,15 +604,14 @@
       return invalid;
     };
     if (selectedPayment === "cartao" || selectedPayment === "dinheiro") firstInvalid ||= validateMethod(selectedPayment, paymentState, paymentDetails);
+    if (!privacyCheckbox.checked) {
+      privacyCheckbox.setAttribute("aria-invalid", "true");
+      firstInvalid ||= addInvalid(privacyCheckbox.closest(".privacy-consent"), "Aceite a política para continuar.");
+    }
     if (selectedPayment === "gasDoPovo") {
       const cpf = gasDetails.querySelector("[data-cpf]");
       if (!cpf || !cpfIsValid(cpf.value)) {
         if (cpf) { cpf.setAttribute("aria-invalid", "true"); firstInvalid ||= addInvalid(cpf.closest(".order-field"), "CPF inválido. Confira os dígitos."); }
-      }
-      const privacyConsent = gasDetails.querySelector("[data-privacy-consent]");
-      if (!privacyConsent?.checked) {
-        if (privacyConsent) privacyConsent.setAttribute("aria-invalid", "true");
-        firstInvalid ||= addInvalid(privacyConsent?.closest(".privacy-consent"), "Marque o aceite da Política de Privacidade para continuar.");
       }
       if (!gasState.receiving) firstInvalid ||= addInvalid(gasDetails.querySelector(".gas-receiving"), "Escolha entrega ou retirada.");
       const remainingItems = Math.max(0, cartTotal() - 1);
@@ -679,8 +628,6 @@
       }
     }
     if (firstInvalid) {
-      const errorMessage = firstInvalid.closest(".order-field, .payment-field")?.querySelector(".field-error")?.textContent || firstInvalid.parentElement?.querySelector(".field-error")?.textContent || firstInvalid.textContent || "Confira os campos destacados.";
-      console.warn("[Pedido] Envio bloqueado pela validação:", errorMessage, firstInvalid);
       firstInvalid.focus({ preventScroll: true });
       firstInvalid.scrollIntoView({ block: "center", behavior: "smooth" });
       return false;
@@ -703,8 +650,28 @@
     let label = feeMethod === "pix" ? "Pix" : "Cartão";
     if (feeMethod === "cartao" && gasState.feeState.card) label = `Cartão de ${gasState.feeState.card.toLowerCase()} (levar maquininha)`;
     if (feeMethod === "dinheiro") label = gasState.feeState.needsChange ? `Dinheiro – troco para ${gasState.feeState.change}` : "Dinheiro – não precisa de troco";
-    return `${EMOJI.taxa} *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – ${EMOJI[feeMethod] || ""} ${label}`;
+    return `🛵 Taxa estimada: ${deliveryFeeValue() == null ? "a confirmar" : money(deliveryFeeValue())} – ${EMOJI[feeMethod] || ""} ${label}`;
   };
+  const deliveryFeeValue = () => {
+    const delivery = catalogData?.delivery || catalogData?.entrega || {};
+    const type = delivery.type || delivery.tipo || delivery.mode || delivery.fee_type || delivery.kind || "";
+    if (!type && !catalogData) return gasSettings.taxaEntrega == null ? null : Number(gasSettings.taxaEntrega);
+    if (type === "fixa" || type === "fixed") return Number(delivery.fee ?? delivery.taxa ?? delivery.fixed_fee ?? delivery.fixed_fee_brl ?? 0);
+    if (type === "sem_taxa" || type === "free") return 0;
+    if (type === "bairro" || type === "neighborhood") {
+      const entry = (delivery.neighborhoods || delivery.bairros || delivery.zones || []).find((item) => String(typeof item === "string" ? item : item.name ?? item.nome).trim().toLocaleLowerCase("pt-BR") === neighborhoodInput.value.trim().toLocaleLowerCase("pt-BR"));
+      if (entry == null) return null;
+      return Number(typeof entry === "string" ? delivery.fee ?? 0 : entry.fee ?? entry.taxa ?? 0);
+    }
+    return null;
+  };
+  const subtotalValue = (gasOrder = false) => cartEntries().reduce((sum, item) => {
+    const benefitQty = gasOrder && item.id === (gasSettings.produtoId || "p13") ? 1 : 0;
+    return sum + (item.preco == null ? 0 : Number(item.preco) * Math.max(0, item.qtd - benefitQty));
+  }, 0);
+  const privacyAcceptance = `✅ Li e aceito a Política de Privacidade (v${config.politicaVersao || "2026-12-v1"})`;
+  const referenceLine = `🔖 Ref.: ${currentOrderId}`;
+  const urgencyLine = urgentCheckbox.checked ? "🚨 URGENTE" : "";
   const joinMessageGroups = (groups) => groups
     .map((group) => group.filter(Boolean))
     .filter((group) => group.length)
@@ -713,9 +680,9 @@
   const siteMessageFooter = `_Pedido enviado pelo site da ${config.empresa.nome}_`;
   const itemMessageLines = (gasOrder = false) => cartEntries().flatMap((item) => {
     if (gasOrder && item.id === (gasSettings.produtoId || "p13")) {
-      return [`• 1x ${item.nome} (recarga pelo benefício)`, ...(item.qtd > 1 ? [`• ${item.qtd - 1}x ${item.nome}`] : [])];
+      return [`• 1x ${item.nome} (recarga pelo benefício)`, ...(item.qtd > 1 ? [`• ${item.qtd - 1}x ${item.nome} – ${item.preco == null ? "consulte" : money(item.preco * (item.qtd - 1))}`] : [])];
     }
-    return [`• ${item.qtd}x ${item.nome}`];
+    return [`• ${item.qtd}x ${item.nome} – ${item.preco == null ? "consulte" : money(item.preco * item.qtd)}`];
   });
   const buildMessage = () => {
     if (selectedPayment === "gasDoPovo") {
@@ -723,22 +690,25 @@
       const remainingItems = Math.max(0, cartTotal() - 1);
       const feeWithItems = delivery && remainingItems > 0 && gasState.payFeeWithItems !== false;
       const groups = [
-        [`${EMOJI.pedido} *NOVO PEDIDO – SITE*`, `${EMOJI.gasDoPovo} *GÁS DO POVO*`, `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`],
+        [urgencyLine, `${EMOJI.pedido} *NOVO PEDIDO – SITE*`, referenceLine, `${EMOJI.gasDoPovo} *GÁS DO POVO*`],
         [`${EMOJI.produto} *Itens:*`, ...itemMessageLines(true)],
-        [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.cpf} *CPF:* ${gasState.cpf}`, "✅ Ciente da Política de Privacidade (v1)"],
+        [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.cpf} *CPF:* ${gasState.cpf}`, privacyAcceptance],
         [delivery ? `${EMOJI.entrega} *Recebimento:* Entrega` : `${EMOJI.retirada} *Recebimento:* Retirar na revenda – cliente levará o botijão vazio`, delivery ? `${EMOJI.endereco} *Endereço:* ${addressLine()}` : "", delivery && referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", delivery && locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
         [remainingItems > 0 ? `${EMOJI[gasState.itemsMethod] || ""} *Demais itens:* ${normalPaymentLine(gasState.itemsMethod, gasState.itemsPaymentState || {})}` : ""],
-        [delivery ? (feeWithItems ? `${EMOJI.taxa} *Taxa de entrega:* ${money(gasSettings.taxaEntrega || 0)} – junto com os demais itens` : gasFeeLine()) : ""],
+        [delivery ? `🛵 Taxa estimada: ${deliveryFeeValue() == null ? "a confirmar" : money(deliveryFeeValue())}` : ""],
+        [delivery ? `💰 *Total estimado:* ${deliveryFeeValue() == null ? "a confirmar" : money(subtotalValue(true) + deliveryFeeValue())}` : ""],
         [delivery && notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""],
         [`${EMOJI.aguardando} Aguardando envio do código do benefício para o cliente.`, siteMessageFooter]
       ];
       return joinMessageGroups(groups);
     }
     return joinMessageGroups([
-      [`${EMOJI.pedido} *NOVO PEDIDO – SITE*`, `${EMOJI.pedidoNumero} *Pedido:* ${currentOrderId}`],
+      [urgencyLine, `${EMOJI.pedido} *NOVO PEDIDO – SITE*`, referenceLine],
       [`${EMOJI.produto} *Itens:*`, ...itemMessageLines()],
       [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.endereco} *Endereço:* ${addressLine()}`, referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
       [`${EMOJI[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`],
+      [`🛵 Taxa estimada: ${deliveryFeeValue() == null ? "a confirmar" : money(deliveryFeeValue())}`, `💰 *Total estimado:* ${deliveryFeeValue() == null ? "a confirmar" : money(subtotalValue() + deliveryFeeValue())}`],
+      [privacyAcceptance],
       [notesInput.value.trim() ? `${EMOJI.observacoes} *Obs.:* ${notesInput.value.trim()}` : ""],
       [siteMessageFooter]
     ]);
@@ -762,14 +732,11 @@
     const dataLayerPayment = selectedPayment === "gasDoPovo"
       ? `Gás do Povo${remainingItems > 0 ? ` + ${normalPaymentLine(gasState.itemsMethod, gasState.itemsPaymentState || {})}` : ""}`
       : normalPaymentLine();
-    try { currentOrderId = generateOrderId(); } catch (_) { orderToast.textContent = "Não foi possível gerar o número do pedido. Tente novamente."; orderToast.hidden = false; setTimeout(() => { orderToast.hidden = true; }, 5000); return; }
-    const orderDate = new Date();
-    saveOrderHistory({ numero: currentOrderId, dataHora: localDateTime(orderDate), itens: formatCartHistory(), pagamento: dataLayerPayment });
+    try { currentOrderId = generateReference(); } catch (_) { orderToast.textContent = "Não foi possível gerar uma referência segura. Tente novamente."; orderToast.hidden = false; setTimeout(() => { orderToast.hidden = true; }, 5000); return; }
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: "pedido_whatsapp", pedido: currentOrderId, itens: items, total_itens: cartTotal(), pagamento: dataLayerPayment });
-    if (selectedPayment !== "gasDoPovo" || gasState.receiving === "entrega") saveAddress();
+    window.dataLayer.push({ event: "pedido_whatsapp", itens: items, total_itens: cartTotal(), pagamento: dataLayerPayment });
     pendingWhatsAppUrl = window.waLink(buildMessage());
-    config.produtos.forEach((product) => { cartItems[product.id] = 0; });
+    products.forEach((product) => { cartItems[product.id] = 0; });
     renderCart();
     if (selectedPayment === "gasDoPovo") {
       confirmationLink.href = pendingWhatsAppUrl;
