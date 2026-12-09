@@ -52,7 +52,7 @@
   let pendingWhatsAppUrl = "";
   let toastTimer = null;
   let deliveryAddressRequired = true;
-  let currentOrderId = "";
+  let currentReference = "";
   let catalogData = window.SITE_CATALOG || null;
   const refreshSubmitState = () => {
     submitButton.disabled = !privacyCheckbox.checked;
@@ -117,7 +117,7 @@
   const currencyNumber = (value) => Number(toDigits(value) || 0) / 100;
   const money = (value) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const generateReference = () => {
-    const random = new Uint8Array(3);
+    const random = new Uint8Array(6);
     const cryptoApi = window.crypto || window.msCrypto;
     if (!cryptoApi?.getRandomValues) throw new Error("Não foi possível gerar uma referência segura.");
     cryptoApi.getRandomValues(random);
@@ -670,8 +670,8 @@
     return sum + (item.preco == null ? 0 : Number(item.preco) * Math.max(0, item.qtd - benefitQty));
   }, 0);
   const privacyAcceptance = `✅ Li e aceito a Política de Privacidade (v${config.politicaVersao || "2026-12-v1"})`;
-  const referenceLine = `🔖 Ref.: ${currentOrderId}`;
-  const urgencyLine = urgentCheckbox.checked ? "🚨 URGENTE" : "";
+  const referenceLine = () => `🔖 Ref.: ${currentReference}`;
+  const urgencyLine = () => urgentCheckbox.checked ? "🚨 URGENTE" : "";
   const joinMessageGroups = (groups) => groups
     .map((group) => group.filter(Boolean))
     .filter((group) => group.length)
@@ -690,7 +690,7 @@
       const remainingItems = Math.max(0, cartTotal() - 1);
       const feeWithItems = delivery && remainingItems > 0 && gasState.payFeeWithItems !== false;
       const groups = [
-        [urgencyLine, `${EMOJI.pedido} *NOVO PEDIDO – SITE*`, referenceLine, `${EMOJI.gasDoPovo} *GÁS DO POVO*`],
+        [urgencyLine(), `${EMOJI.pedido} *NOVO PEDIDO – SITE*`, referenceLine(), `${EMOJI.gasDoPovo} *GÁS DO POVO*`],
         [`${EMOJI.produto} *Itens:*`, ...itemMessageLines(true)],
         [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.cpf} *CPF:* ${gasState.cpf}`, privacyAcceptance],
         [delivery ? `${EMOJI.entrega} *Recebimento:* Entrega` : `${EMOJI.retirada} *Recebimento:* Retirar na revenda – cliente levará o botijão vazio`, delivery ? `${EMOJI.endereco} *Endereço:* ${addressLine()}` : "", delivery && referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", delivery && locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
@@ -703,7 +703,7 @@
       return joinMessageGroups(groups);
     }
     return joinMessageGroups([
-      [urgencyLine, `${EMOJI.pedido} *NOVO PEDIDO – SITE*`, referenceLine],
+      [urgencyLine(), `${EMOJI.pedido} *NOVO PEDIDO – SITE*`, referenceLine()],
       [`${EMOJI.produto} *Itens:*`, ...itemMessageLines()],
       [`${EMOJI.nome} *Nome:* ${nameInput.value.trim()}`, `${EMOJI.endereco} *Endereço:* ${addressLine()}`, referenceInput.value.trim() ? `${EMOJI.referencia} *Referência:* ${referenceInput.value.trim()}` : "", locationUrl ? `${EMOJI.localizacao} *Localização:* ${locationUrl}` : ""],
       [`${EMOJI[selectedPayment] || ""} *Pagamento:* ${normalPaymentLine()}`],
@@ -732,10 +732,12 @@
     const dataLayerPayment = selectedPayment === "gasDoPovo"
       ? `Gás do Povo${remainingItems > 0 ? ` + ${normalPaymentLine(gasState.itemsMethod, gasState.itemsPaymentState || {})}` : ""}`
       : normalPaymentLine();
-    try { currentOrderId = generateReference(); } catch (_) { orderToast.textContent = "Não foi possível gerar uma referência segura. Tente novamente."; orderToast.hidden = false; setTimeout(() => { orderToast.hidden = true; }, 5000); return; }
+    try { currentReference = generateReference(); } catch (_) { orderToast.textContent = "Não foi possível gerar uma referência segura. Tente novamente."; orderToast.hidden = false; setTimeout(() => { orderToast.hidden = true; }, 5000); return; }
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ event: "pedido_whatsapp", itens: items, total_itens: cartTotal(), pagamento: dataLayerPayment });
-    pendingWhatsAppUrl = window.waLink(buildMessage());
+    const message = buildMessage();
+    if (window.SITE_TEST_MODE === true) console.info("[Pedido teste] Mensagem final:\n" + message);
+    pendingWhatsAppUrl = window.waLink(message);
     products.forEach((product) => { cartItems[product.id] = 0; });
     renderCart();
     if (selectedPayment === "gasDoPovo") {
@@ -744,11 +746,11 @@
       catch (error) { console.warn("[Pedido] Não foi possível abrir o WhatsApp automaticamente:", error); }
       form.hidden = true;
       confirmation.hidden = false;
-      confirmationNumber.value = currentOrderId;
+      confirmationNumber.value = currentReference;
       confirmationLink.focus();
       return;
     }
-    showOrderToast(currentOrderId);
+    showOrderToast(currentReference);
     window.open(pendingWhatsAppUrl, "_blank", "noopener,noreferrer");
     closeModal();
   });
