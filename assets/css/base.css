@@ -21,5 +21,7 @@ h3 { line-height: 1.25; }
 .icon { width: 1.35rem; height: 1.35rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity 450ms ease, transform 450ms ease; }
 .reveal.is-visible { opacity: 1; transform: translateY(0); }
+.product-card.reveal { opacity: 1; transform: none; }
+.product-card.reveal.is-pending:not(.is-visible) { opacity: 0; transform: translateY(18px); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .reveal { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .reveal, .product-card.reveal.is-pending { opacity: 1; transform: none; } }

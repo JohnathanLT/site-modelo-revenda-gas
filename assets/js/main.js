@@ -20,6 +20,33 @@
 
   const productGrid = document.getElementById("products-grid");
   const truckIcon = '<svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>';
+  let revealObserver = null;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const gridIsVisible = () => {
+    const bounds = productGrid.getBoundingClientRect();
+    return bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth;
+  };
+  const registerProductCards = () => {
+    const cards = productGrid.querySelectorAll(".product-card.reveal");
+    if (!revealObserver || reducedMotion || gridIsVisible()) {
+      cards.forEach((card) => { card.classList.remove("is-pending"); card.classList.add("is-visible"); });
+      return;
+    }
+    cards.forEach((card) => {
+      if (card.classList.contains("is-visible")) return;
+      card.classList.add("is-pending");
+      revealObserver.observe(card);
+    });
+  };
+  if (!reducedMotion && "IntersectionObserver" in window) {
+    revealObserver = new IntersectionObserver((entries, observer) => entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.remove("is-pending");
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    }), { threshold: 0.12 });
+  }
   const priceLabel = (product) => product.preco == null ? "Consulte" : Number(product.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const renderProducts = (products) => {
   productGrid.innerHTML = products.map((product) => {
@@ -29,6 +56,7 @@
       <div class="product-content"><h3>${escapeHtml(product.nome)}</h3><p class="product-price">${escapeHtml(priceLabel(product))}</p><p>${escapeHtml(product.desc)}</p><p class="delivery-note">${truckIcon}<span>Entrega rápida em ${escapeHtml(config.empresa.cidade)}</span></p><p class="product-cart-status" data-product-status="${escapeHtml(product.id)}" hidden></p><button class="btn btn--wa btn--full" data-pedido data-produto="${escapeHtml(product.id)}" type="button"><svg viewBox="0 0 24 24" fill="currentColor" class="ico-sm" aria-hidden="true"><use href="#ico-whatsapp"/></svg>Pedir pelo WhatsApp</button></div>
     </article>`;
   }).join("");
+  registerProductCards();
   };
   renderProducts(config.produtos.map((product) => ({ ...product, preco: null })));
   const catalogController = new AbortController();
@@ -177,12 +205,9 @@
     navSections.forEach((section) => navObserver.observe(section));
   }
 
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver((entries, activeObserver) => entries.forEach((entry) => {
-      if (entry.isIntersecting) { entry.target.classList.add("is-visible"); activeObserver.unobserve(entry.target); }
-    }), { threshold: 0.12 });
-    document.querySelectorAll(".reveal").forEach((item) => observer.observe(item));
-  } else document.querySelectorAll(".reveal").forEach((item) => item.classList.add("is-visible"));
+  const staticRevealElements = document.querySelectorAll(".reveal:not(.product-card)");
+  if (revealObserver) staticRevealElements.forEach((item) => revealObserver.observe(item));
+  else staticRevealElements.forEach((item) => item.classList.add("is-visible"));
 
   const floatingCta = document.getElementById("floating-order-cta");
   const ctaSettings = config.ctaFlutuante || {};
