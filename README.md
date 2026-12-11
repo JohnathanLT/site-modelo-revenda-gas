@@ -8,7 +8,7 @@ As capturas desktop e mobile serão armazenadas em `docs/screenshots/` após vis
 
 ## Demonstração
 
-https://johnathanlt.github.io/site-modelo-revenda-gas/
+https://gasmodelo.aijsistem.com.br/
 
 ## Tecnologias
 
